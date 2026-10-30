@@ -813,7 +813,7 @@ function klient($idor,$nova_prihlaska=1) { trace();
       kompletuj_pobyt_par($vars->idr,$vars->ido);
     else
       kompletuj_pobyt_ucastnik($vars->idr,$vars->ido);
-    return formular($nova_prihlaska);
+    return formular();
   }
   else { // přihláška nového
     $vars->klient= '';
@@ -2406,7 +2406,7 @@ function get_fmt($table,$fld,$id=0) { // ---------------------------------------
       list(,,$typ)= $desc[$fld];
       switch ($typ) {
       case 'date':
-        $v= sql2date($v,0);
+        $v= sql2date($v);
         break;
       case 'select':
       case 'sub_select':
@@ -3185,7 +3185,7 @@ function db_close_pobyt($fld_plus) { // ----------------------------------------
   if ($vars->chk_souhlas??0) {
     $ted= date("Y-m-d H:i:s");
     foreach ($vars->cleni as $id=>$clen) {
-      if ($clen->spolu && in_array(get_role($id),['a','b'])) {
+      if (is_object($clen) && $clen->spolu && in_array(get_role($id),['a','b'])) {
         _ezer_qry("UPDATE",'osoba',$id,[(object)['fld'=>'web_souhlas','op'=>'i','val'=>$ted]]);
       }
     }
@@ -3223,7 +3223,7 @@ function log_write($clmn,$value) { // ------------------------------------------
       display("LOG_WRITE fail for:$clmn=$val");
   }
   elseif ($TRACE)
-      display("LOG_WRITE fail for:$clmn=$val - no sesssion");
+      display("LOG_WRITE fail for:$clmn - no sesssion");
 }
 function log_append_stav($novy) { // ---------------------------------------------------- log write
   global $AKCE, $TRACE;
@@ -3734,7 +3734,7 @@ function gen_html_M($to_save=0) {
     ['Zájmy; znalost jazyků',"$m->zajmy$jm", "$z->zajmy$jz"],
     ['Popiš svoji povahu',    $m->Xpovaha, $z->Xpovaha],
     ['Vyjádři se o vašem manželství', $m->Xmanzelstvi, $z->Xmanzelstvi],
-    isset($o_fld->Xocekavani)
+    isset($o_fld['Xocekavani'])
       ? ['Co od účasti očekávám', $m->Xocekavani, $z->Xocekavani] : null,
     ['Příslušnost k církvi',  $m->cirkev, $z->cirkev],
     ['Aktivita v církvi, společnosti', $m->aktivita, $z->aktivita],
@@ -3747,7 +3747,7 @@ function gen_html_M($to_save=0) {
       $html.= "<tr><th>$u[0]</th><$td>$u[1]</td><$td>$u[2]</td></tr>";
   }
   $html.= "<tr><th>Děti (jméno + datum narození)</th><td colspan=\"4\">$deti</td></tr>";
-  $if_rozvody= isset($o_fld->Xrozveden)
+  $if_rozvody= isset($o_fld['Xrozveden'])
       ? "<td>Předchozí manželství? "
         . "<br>muž: ".($m->Xrozveden?:'-').", žena: ".($z->Xrozveden?:'-')."</td>" : '';
   $html.= "<tr>
@@ -3913,8 +3913,8 @@ function simple_mail($replyto,$address,$subject,$body,$cc='') {
   else {
     require_once "$abs_root/ezer$ezer_version/server/ezer_mailer.php";
     $mail= new Ezer_PHPMailer($serverConfig);
-    if ( $mail->Ezer_error ) { 
-      $msg= $mail->Ezer_error;
+    if ( $mail->Ezer_error??1 ) { 
+      $msg= $mail->Ezer_error??"CHYBA při inicializaci mailu: neznámý problém";
       goto end;
     }
     $mail->SetFrom($mail->From,$serverConfig->FromName);
