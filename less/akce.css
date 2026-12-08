@@ -207,6 +207,11 @@ html body div.wrapper main div.box div.check_sleva {
 html body div.wrapper main div.box div.check_sleva input {
   margin: 5px 10px;
 }
+html body div.wrapper main div.box div.check_dotaz {
+  display: inline-block;
+  padding: 5px;
+  font-size: 12px;
+}
 html body div.wrapper main div.box div.check {
   display: inline-block;
   padding: 5px;
@@ -317,4 +322,3 @@ table.xdebug-error th {
   font-size: 10pt;
   background: white;
 }
-/*# sourceMappingURL=akce.css.map */

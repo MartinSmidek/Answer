@@ -767,7 +767,7 @@ form _page [,,275,360] {
         ch.init();
     }
     akci= '???';
-    p_json.web_prihlaska= has_skill('b') ? 'prihlaska_asc' : 'prihlaska_2026'; 
+    p_json.web_prihlaska= has_skill('b') ? 'prihlaska_asc' : 'prihlaska_2027'; 
     p_json.p_mode= 1;
     p_json.p_css= 1;
     p_json.p_kontakt= 1; p_json.p_rod_adresa= 1; 
@@ -794,6 +794,10 @@ form _page [,,275,360] {
         p_json.p_rod_adresa= 0; p_json.p_oso_adresa= 1; p_json.p_deti= 0; 
         break;
       case 'E': akci= 'EROP'; 
+        p_json.tp_pracovni= "poznámka pro pořadatele"; 
+        p_json.p_rod_adresa= 0; p_json.p_oso_adresa= 1; p_json.p_deti= 0; 
+        break;
+      case 'I': akci= 'MROP'; 
         p_json.tp_pracovni= "poznámka pro pořadatele"; 
         p_json.p_rod_adresa= 0; p_json.p_oso_adresa= 1; p_json.p_deti= 0; 
         break;
@@ -845,22 +849,22 @@ form _page [,,275,360] {
     if (has_skill('yaa|yaaw;faa|faaw')) p_pozde= xp_pozde;  // = web_obsazeno
   }
   label p_no_title [10,28,250,16] { tag:'pri', title:'tento typ akce nemá možnost online přihlášky'}
-  label p_enable_title [10,23,250,16] { tag:'pri,M,O,R,J,E', css:'ae_parm', 
+  label p_enable_title [10,23,250,16] { tag:'pri,M,O,R,J,E,I', css:'ae_parm', 
       style:'z-index:2;padding: 7px 5px 3px 24px;color:white;font-weight:bold' }
-  check p_enable [13,25,10,] { tag:'pri,M,O,R,J,E', title:'', format:'n', value:'0', 
+  check p_enable [13,25,10,] { tag:'pri,M,O,R,J,E,I', title:'', format:'n', value:'0', 
       style:'padding-bottom:2px;z-index:2'}  
-  label p_href [14,55,300,20] { tag:'pri,M,O,R,J,E' }
-  select p_css [391,60,68,] {  tag:'pri,M,O,R,J,E', type:'map', 
+  label p_href [14,55,300,20] { tag:'pri,M,O,R,J,E,I' }
+  select p_css [391,60,68,] {  tag:'pri,M,O,R,J,E,I', type:'map', 
       help:'výběr loga, (c), zabarvení)', options:akce_prihl_css.zkratka }
-  select p_mode [339,37,120,] {  tag:'pri,M,O,R,J,E', type:'map', 
+  select p_mode [339,37,120,] {  tag:'pri,M,O,R,J,E,I', type:'map', 
       help:'ostré nebo testovací přihlašování', options:akce_prihl_mode.zkratka }
 # ==> .. QR kód přihlášky
-  label [340,160,200,30] { tag:'pri,M,O,R,J,E', title:"QR adresy přihlášky<br>(klikni pro stažení)"  }
-  label QR [335,185,80,80] { tag:'pri,M,O,R,J,E' }
+  label [340,160,200,30] { tag:'pri,M,O,R,J,E,I', title:"QR adresy přihlášky<br>(klikni pro stažení)"  }
+  label QR [335,185,80,80] { tag:'pri,M,O,R,J,E,I' }
   # -----------==> .. zobrazení varianty přihlášky podle p_tag
-  check p_pozde [13,71,231,] { tag:'pri,M,O,R,J,E', title:'od teď přihlášené brát jen jako náhradníky'}
-  check p_sleva [250,71,124,] { tag:'pri,M,O,R,J,E', title:'žádost o slevu'}
-  edit tp_pracovni [13,110,438,40] { tag:'pri,M,O,R,J,E', title:"^Nápovědný text nad poznámkou k pobytu na akci (hvězdičkou učiníte poznámku povinnou)"}
+  check p_pozde [13,71,231,] { tag:'pri,M,O,R,J,E,I', title:'od teď přihlášené brát jen jako náhradníky'}
+  check p_sleva [250,71,124,] { tag:'pri,M,O,R,J,E,I', title:'žádost o slevu'}
+  edit tp_pracovni [13,110,438,40] { tag:'pri,M,O,R,J,E,I', title:"^Nápovědný text nad poznámkou k pobytu na akci (hvězdičkou učiníte poznámku povinnou)"}
   label [13,160,131,] { tag:'pri,M,O', title:'<b>rodinné přihlášení</b>'}
   label [13,160,131,] { tag:'pri,R', title:'<b>přihlášení rodiče s dětmi</b>'}
     check p_deti [30,180,78,] { tag:'pri,M,O,R', title:'včetně dětí'
@@ -872,16 +876,16 @@ form _page [,,275,360] {
     check p_pecouni [30,200,258,] { tag:'pri,M,O', title:'umožnit vložení osobních pečovatelů '} 
     check p_rod_adresa [30,220,253,] { tag:'pri,M,O,R', title:'umožnit kontrolu a úpravu rodinné adresy'}
   label [13,250,400,20] { tag:'pri,M,O,R' title:'<b>Povolené úpravy dospělých účastníků</b>' }
-  label [13,250,400,] { tag:'pri,J,E', title:'<b>přihlášení jednotlivce</b>'}
-    check p_obcanky [30,270,170,] { tag:'pri,M,O,R,J,E', title:'číslo obč. průkazu nebo pasu'}
-    check p_akt_stav [200,270,78,] { tag:'pri,J', title:'? rod. stav'}
-    check p_akt_deti [279,270,51,] { tag:'pri,J', title:'? dětí'}
-    check p_kontakt [30,290,151,] { tag:'pri,M,O,R,J,E', title:'osobní email a telefon'}
-    check p_oso_adresa [201,290,246,] { tag:'pri,J,E', title:'osobní adresa'}
-  label [13,330,207,20] { tag:'pri,M,O,R,J,E' title:'<b>Registrace a OOÚ</b>' }
-    check p_registrace [30,350,206,] { tag:'pri,M,O,R,J,E', title:'povolit registraci s novým mailem'}
-    check p_souhlas [250,350,194,] { tag:'pri,M,O,R,J,E', title:'vyžadovat souhlas (GDPR)'}
-  label [13,390,151,20] { tag:'pri,E' title:'<b>Nastavení pro EROP</b>' }
+  label [13,250,400,] { tag:'pri,J,E,I', title:'<b>přihlášení jednotlivce</b>'}
+    check p_obcanky [30,270,170,] { tag:'pri,M,O,R,J,E,I', title:'číslo obč. průkazu nebo pasu'}
+    check p_akt_stav [200,270,78,] { tag:'pri,J,I', title:'? rod. stav'}
+    check p_akt_deti [279,270,51,] { tag:'pri,J,I', title:'? dětí'}
+    check p_kontakt [30,290,151,] { tag:'pri,M,O,R,J,E,I', title:'osobní email a telefon'}
+    check p_oso_adresa [201,290,246,] { tag:'pri,J,E,I', title:'osobní adresa'}
+  label [13,330,207,20] { tag:'pri,M,O,R,J,E,I' title:'<b>Registrace a OOÚ</b>' }
+    check p_registrace [30,350,206,] { tag:'pri,M,O,R,J,E,I', title:'povolit registraci s novým mailem'}
+    check p_souhlas [250,350,194,] { tag:'pri,M,O,R,J,E,I', title:'vyžadovat souhlas (GDPR)'}
+  label [13,390,151,20] { tag:'pri,E,I' title:'<b>Nastavení pro EROP</b>' }
   label [13,390,151,20] { tag:'pri,M,O' title:'<b>Nastavení pro akce MS</b>' }
     check p_strava [30,426,218,] { tag:'pri,M,O', title:'MS: specifikace stravy,'}
     field p_detska_od [251,427,30,] { tag:'pri,M,O', title:'dětská porce od: ', format:'r'}
@@ -908,19 +912,19 @@ form _page [,,275,360] {
     check p_sluzba_vps_obnova [300,405,316,] { tag:'pri,O', title:'dotaz na službu VPS/PPS'} 
     check p_upozorneni [30,468,316,] { tag:'pri,M', title:'LETNÍ KURZ MS: vyžadovat akceptaci upozornění'} 
     check p_sluzba_vps [30,487,316,] { tag:'pri,M', title:'LETNÍ KURZ MS: dotaz na službu VPS/PPS'} 
-    check p_dokument [30,405,400,] { tag:'pri,M,E', title:'vytvořit PDF přihlášky a uložit jako dokument k pobytu'} 
-  edit veta_potvrzeni [13,525,438,35] { tag:'pri,M,O,R,J,E', title:"^text umístěný do potvrzujícího dopisu mezi seznam přihlášených a podpis garanta"}
+    check p_dokument [30,405,400,] { tag:'pri,M,E,I', title:'vytvořit PDF přihlášky a uložit jako dokument k pobytu'} 
+  edit veta_potvrzeni [13,525,438,35] { tag:'pri,M,O,R,J,E,I', title:"^text umístěný do potvrzujícího dopisu mezi seznam přihlášených a podpis garanta"}
   // Zpět a Uložit
   const prihl_top= 571
-  label  [13,prihl_top,160,30] { tag:'pri,M,O,R,J,E', css:'ae_parm', style:'z-index:1', skill:'yo' }
-  button [19,prihl_top+6,,] { tag:'pri,M,O,R,J,E', title:'Zpět', help:'Neměnit změněná data', skill:'yo|yo'
+  label  [13,prihl_top,160,30] { tag:'pri,M,O,R,J,E,I', css:'ae_parm', style:'z-index:1', skill:'yo' }
+  button [19,prihl_top+6,,] { tag:'pri,M,O,R,J,E,I', title:'Zpět', help:'Neměnit změněná data', skill:'yo|yo'
     func onclick() { 
       echo(xp_pozde);
       akce_zpet(); p_show(); 
       akce_lock('off'); 
     }
   }
-  button [65,prihl_top+6,,] { tag:'pri,M,O,R,J,E', title:'Uložit', help:'Uložit změněná data', skill:'yo|yo'
+  button [65,prihl_top+6,,] { tag:'pri,M,O,R,J,E,I', title:'Uložit', help:'Uložit změněná data', skill:'yo|yo'
     func onclick() { onclick_ulozit() }
     func onclick_ulozit() { var elem:ezer, typ:text, js_diety:text, diety:object
       // kontroly konzistence
@@ -940,7 +944,7 @@ form _page [,,275,360] {
         warning("je nastavena specifikace stravy a není zvolen ceník verze 2 - nebudou dostupné ceny");
       }
       // uložení změn
-      p_json= {p_typ:p_tag}; // základní typ: M,O,R,J,E
+      p_json= {p_typ:p_tag}; // základní typ: M,O,R,J,E,I
       p_json.p_diety= p_diety; 
       for (elem of form.tagged(p_tag)) {
         if (elem._id=='p_sluzba_vps_obnova') break; // bude přepsáno do p_sluzba_vps
@@ -977,18 +981,18 @@ form _page [,,275,360] {
       }
       akce_lock('off'); 
   }}
-  button [116,prihl_top+6,,] { tag:'pri,M,O,R,J,E', 
+  button [116,prihl_top+6,,] { tag:'pri,M,O,R,J,E,I', 
     title:"[fa-question] <a href='https://lite.evernote.com/note/a7d25a1b-835c-ebb6-d7c3-f655a1a2f9d1'
       style='text-decoration:none' target='web'>Popis </a>" }
-  button [200,prihl_top+6,,] { tag:'pri,M,O,R,J,E', title:'Přehled nedokončených ...', skill:'yo|yo'
+  button [200,prihl_top+6,,] { tag:'pri,M,O,R,J,E,I', title:'Přehled nedokončených ...', skill:'yo|yo'
     func onclick() { PRIHLASKY.prehled(0) }
   }
-  button [360,prihl_top+6,,] { tag:'pri,M,O,R,J,E', title:'... dokončených', skill:'yo|yo'
+  button [360,prihl_top+6,,] { tag:'pri,M,O,R,J,E,I', title:'... dokončených', skill:'yo|yo'
     func onclick() { PRIHLASKY.prehled(1) }
   }
   // ruční změna JSON
-  edit web_online [13,prihl_top+63,438,60] { tag:'pri,M,O,R,J,E', title:'^JSON popis přihlášky', data:akce.web_online, format:'dt'}
-  field web_prihlaska [338,prihl_top+32,112,18] { tag:'pri,M,O,R,J,E', title:'PHP přihlášky', data:akce.web_prihlaska, format:'d'}
+  edit web_online [13,prihl_top+63,438,60] { tag:'pri,M,O,R,J,E,I', title:'^JSON popis přihlášky', data:akce.web_online, format:'dt'}
+  field web_prihlaska [338,prihl_top+32,112,18] { tag:'pri,M,O,R,J,E,I', title:'PHP přihlášky', data:akce.web_prihlaska, format:'d'}
   # ------------------------==> . ceník
   func c_show() { // výběr a šířky sloupců podle akce.access a akce.ma_cenik_verze
     //                       lze měnit sloupce od-do za dph

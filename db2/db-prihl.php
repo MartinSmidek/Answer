@@ -467,9 +467,9 @@ function prihl_open($ida,$hotove=1) { trace();
     $nmi+= preg_match('/^[I]/',$jak) ? 1 : 0;
   }
   $Jake= $hotove ? "Dokončené" : "Nedokončené";
-  $mobilem= round(100*$nm/$n);
-  $android= $mobilem ? round(100*$nma/$nm) : 0;
-  $iphone= $mobilem ? round(100*$nmi/$nm) : 0;
+  $mobilem= $n ? round(100*$nm/$n) : 0;
+  $android= $nm ? round(100*$nma/$nm) : 0;
+  $iphone= $nm ? round(100*$nmi/$nm) : 0;
   $html.= $mobilem ? "<p><i>Celkem $mobilem% mobilem (z toho Android $android%, iPhone $iphone%)</i></p>" : '';
   $html.= "<h3>$Jake přihlášky nově registrovaných</h3><table>$novi</table>";
   $html.= "<h3>$Jake přihlášky známých</h3><table>$znami</table>";
