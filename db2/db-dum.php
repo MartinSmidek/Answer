@@ -270,7 +270,7 @@ end:
 # -------------------------------------------------------------------------------------- dum faktura
 # par.typ: 1=záloha | 2=daňový doklad k záloze | 3=vyúčtování | 4=výjimečná faktura 
 # 250806 přidána možnost revize - obsahuje id zneplatněné verze faktury
-function dum_faktura($par) {  debug($par,'dum_faktura');
+function dum_faktura(object $par) {  debug($par,'dum_faktura');
   global $dum_faktura_dfl, $dum_faktura_fld; 
   $err= '';
   // získání parametrů
@@ -279,8 +279,8 @@ function dum_faktura($par) {  debug($par,'dum_faktura');
   $save= $par->save ?? 0;
   $typ= $par->typ;
   $adresa= $par->adresa;
-  $ubyt_zal= $par->ubyt_zal ?? 0;
-  $stra_zal= $par->stra_zal ?? 0;
+  $ubyt_zal= (int)($par->ubyt_zal ?? 0);
+  $stra_zal= (int)($par->stra_zal ?? 0);
   $zaloha= $ubyt_zal+$stra_zal;
   $ic= $par->ic ?? '';
   $dic= $par->dic ?? '';
@@ -363,78 +363,9 @@ function dum_faktura($par) {  debug($par,'dum_faktura');
   // ------------------------------------------------------------------------------- redakce tabulky
   $polozky= [];
   $rozpis_dph= []; 
-/*
-//  if (0 && $vyjimecna) { // podrobně - položky ceníku
-//    $strucna= 1;
-//    // ds_vzorec má výjimečný formát: ubyt|stra|popl|řádek popisu
-//    $ubyt= $par->ubyt;
-//    $stra= $par->stra;
-//    $popl= $par->popl;
-//    $prog= $par->prog;
-//    $jine= $par->jine;
-//    // případně odečteme již provedené fakturace jednotlivých pobytů 
-//    $ds_vzorec= $par->ds_vzorec;
-//    $fr= pdo_query("SELECT ubyt,stra,popl,prog,jine FROM faktura "
-//        . "WHERE id_pobyt!=0 AND id_order=$order AND deleted=''");
-//    while ($fr && (list($p_nazev,$p_ubyt,$p_stra,$p_popl,$p_prog,$p_jine)= pdo_fetch_array($fr))) {
-//      $p_celkem= $p_ubyt + $p_stra + $p_popl + $p_prog + $p_jine;
-//      if (!$p_celkem) {
-//        $err= "POZOR: rodinná faktura $p_nazev nemá definovanou cenu, 
-//          fakturu za celou objednávku neumím vystavit";
-//        goto end;
-//      }
-//      $ubyt-= $p_ubyt;
-//      $stra-= $p_stra;
-//      $popl-= $p_popl;
-//      $prog-= $p_prog;
-//      $jine-= $p_jine;
-//      $p_celkem= $p_ubyt + $p_stra + $p_popl + $p_prog + $p_jine;
-//      display("$p_nazev: odečet ($p_ubyt,$p_stra,$p_popl,$p_prog,$p_jine");      
-//    }
-//    $celkem= $ubyt + $stra + $popl + $prog + $jine;
-//    $koef= $zaloha ? ($celkem-$zaloha)/$celkem : 1;
-//    $koef= $zaloha ? $zaloha/$celkem : 1;
-////    $koef_dph= $zaloha ? (1-$zaloha/$celkem) : 1;
-////    display("$celkem $zaloha $koef");
-//    $ds2_cena= dum_cenik($rok);
-//    // ubytování
-//    $sazba_ubyt= $ds2_cena['noc_L']->dph;
-//    $dph_ubyt= ($ubyt * $koef) / ((100 + $sazba_ubyt) / 100);
-//    $rozpis_dph[$sazba_ubyt]+= $dph_ubyt;
-//    // strava
-//    $sazba_strav= $ds2_cena['strava_CC']->dph;
-//    $dph_strav= ($stra * $koef) / ((100 + $sazba_strav) / 100);
-//    $rozpis_dph[$sazba_strav]+= $dph_strav;
-//    // poplatky
-//    $sazba_popl= $ds2_cena['ubyt_C']->dph;
-//    $dph_popl= ($popl * $koef) / ((100 + $sazba_popl) / 100);
-//    $rozpis_dph[$sazba_popl]+= $dph_popl;
-//    // program
-//    $sazba_prog= $ds2_cena['prog_C']->dph;
-//    $dph_prog= ($prog * $koef) / ((100 + $sazba_prog) / 100);
-//    $rozpis_dph[$sazba_prog]+= $dph_prog;
-//    // jiné služby
-//    $sazba_jine= $ds2_cena['noc_Z']->dph;
-//    $dph_jine= ($jine * $koef) / ((100 + $sazba_jine) / 100);
-//    $rozpis_dph[$sazba_jine]+= $dph_jine;
-//    $polozky= [
-//      ['ubytování',$sazba_ubyt.'%',dum_kc($dph_ubyt),dum_kc($ubyt),$ubyt],
-//      ['strava',$sazba_strav.'%',dum_kc($dph_strav),dum_kc($stra),$stra],
-//      ['poplatky obci',$sazba_popl.'%',dum_kc($dph_popl),dum_kc($popl),$popl]
-//    ];
-//    if ($prog) $polozky[]= ['program',$sazba_prog.'%',dum_kc($dph_prog),dum_kc($prog),$prog];
-//    if ($jine) $polozky[]= ['jiné služby',$sazba_jine.'%',dum_kc($dph_jine),dum_kc($jine),$jine];
-//  }
-//  else {
-*/
+  $cena= ['celkem'=>0,'druh'=>[],'abbr'=>[],'cena'=>[],'cena_dph'=>[],'dph'=>[],'rozpis'=>[],'polozka'=>[]]; 
     if ($vyjimecna) {
       $celkem= 0;
-//      foreach (['ubyt','stra','popl','prog','jine'] as $i) {
-//        $cena['abbr'][$i]= $par->$i;
-//        $celkem+= $par->$i;
-//      }
-      $cena= ['celkem'=>0,'druh'=>[],'abbr'=>[],'cena'=>[],'cena_dph'=>[],'dph'=>[],'rozpis'=>[],
-          'polozka'=>[]]; 
       foreach (['ubytovani'=>['ubytování',12],'strava'=>['strava',12],
                 'poplatek_obci'=>['poplatek obci',0]] as $i=>$ii) {
         $i4= substr($i,0,4);
@@ -450,10 +381,12 @@ function dum_faktura($par) {  debug($par,'dum_faktura');
       // ubytování
       $sazba_ubyt= $ds2_cena['noc_L']->dph;
       $dph_ubyt= $ubyt_zal / ((100 + $sazba_ubyt) / 100);
+      if (!isset($rozpis_dph[$sazba_ubyt])) $rozpis_dph[$sazba_ubyt]= 0;
       $rozpis_dph[$sazba_ubyt]+= $dph_ubyt;
       // strava
       $sazba_strav= $ds2_cena['strava_CC']->dph;
       $dph_strav= $stra_zal / ((100 + $sazba_strav) / 100);
+      if (!isset($rozpis_dph[$sazba_strav])) $rozpis_dph[$sazba_strav]= 0;
       $rozpis_dph[$sazba_strav]+= $dph_strav;
       $polozky= [
         ['ubytování',$sazba_ubyt.'%',dum_kc($ubyt_zal-$dph_ubyt),dum_kc($ubyt_zal),$ubyt_zal],
@@ -522,6 +455,7 @@ function dum_faktura($par) {  debug($par,'dum_faktura');
           dum_kc($kc),
           $kc // 7: celková cena vč. DPH
         ];
+        if (!isset($rozpis_dph[$sazba])) $rozpis_dph[$sazba]= 0;
         $rozpis_dph[$sazba]+= $kc / ((100 + $sazba) / 100);
       }
     }
@@ -538,6 +472,7 @@ function dum_faktura($par) {  debug($par,'dum_faktura');
           dum_kc($kc),
           $kc 
         ];
+        if (!isset($rozpis_dph[$sazba])) $rozpis_dph[$sazba]= 0;
         $rozpis_dph[$sazba]+= $kc / ((100 + $sazba) / 100);
       }
     }
@@ -647,7 +582,7 @@ function dum_faktura($par) {  debug($par,'dum_faktura');
   }
   // doplnění vypočítaných fakturačních údajů
   $vals['{tabulka}']= $tab;
-  $vals['{QR-castka}']= round($platit,2);
+  $vals['{QR-castka}']= round($platit??0,2);
   $vals['{polozek}']= $polozek; 
 
 //                                              debug($vals,'fakturujeme');
@@ -906,7 +841,7 @@ function dum_objednavka($id_order) {
   $x->ucet->celkem2= $x->ucet->celkem;
   $x->vzorec_fak= $y->suma->vzorec;
   foreach (explode(',',$x->vzorec_fak) as $ins) {
-    list($i,$n,$s)= explode(':',$ins);
+    list($i,$n,$s)= array_pad(explode(':',$ins),3,0);
     $x->vyuziti[$i]= $s ? "$n/$s" : $n;
   }
   // a fakturu z tabulky
@@ -962,7 +897,7 @@ function dum_objednavka_delete($ido) {
 # ----------------------------------------------------------------------- dum objednavka_safe_delete
 # zjištění, zda je možné smazat objednávku 
 function dum_objednavka_safe_delete($ido) { 
-  $ret= (object)['safe'=>1,msg=>"Mám opravdu smazat objednávku č.$ido?"];
+  $ret= (object)['safe'=>1,'msg'=>"Mám opravdu smazat objednávku č.$ido?"];
   // má účastníky?
   if (select('COUNT(*)','faktura',"id_order=$ido")) {
     $ret->safe= 0;
@@ -1035,8 +970,8 @@ function dum_objednavka_save($id_order,$changed) {
 # vrátí tisknutelný název objednávky
 function dum_objednavka_nazev($ido,$format='') {
   $rd= pdo_qry("
-    SELECT state,ciselnik_akce,IFNULL(a.nazev,''),d.nazev,TRIM(CONCAT(jmeno,' ',prijmeni)) AS jm,jmeno,org
-    FROM objednavka AS d 
+    SELECT state,ciselnik_akce,IFNULL(a.nazev,''),d.nazev,TRIM(CONCAT(jmeno,' ',prijmeni)) AS jm,org
+    FROM objednavka AS d
     LEFT JOIN akce AS a ON id_akce=id_duakce
     WHERE d.id_order=$ido
   ");
@@ -1055,6 +990,7 @@ function dum_objednavka_nazev($ido,$format='') {
 # vrátí informaci pro AKCE
 function dum_objednavka_info($ido,$ida,$html_akce,$show_create=1) { // trace();
   global $setkani_db;
+  $html= '';
   $stav= map_cis('ds_stav','hodnota');
   $o= select_object('*',"$setkani_db.tx_gnalberice_order","uid=$ido");
   $conv= '';
@@ -1210,7 +1146,7 @@ function dum_vzorec_cena($vzorec,$rok_ceniku,$idd,$idp=0) { //trace();
       ? select('sleva','pobyt',"id_pobyt=$idp")
       : select('sleva','ds_order',"id_order=$idd");
   // podrobný rozpis ceny podle druhu a dph, včetně typ->polozka
-  $cena= ['celkem'=>0,'druh'=>[],'abbr'=>[],'cena'=>[],'cena_dph'=>[],'dph'=>[],'rozpis'=>[],
+  $cena= ['celkem'=>0,'naklad'=>0,'druh'=>[],'abbr'=>[],'cena'=>[],'cena_dph'=>[],'dph'=>[],'rozpis'=>[],
       'polozka'=>[]]; 
 //  $rozpis= is_string($vzorec) ? explode(',',$vzorec) : $vzorec;
   $rozpis= dum_vzorec2rozpis($vzorec);
@@ -1226,7 +1162,9 @@ function dum_vzorec_cena($vzorec,$rok_ceniku,$idd,$idp=0) { //trace();
       // případná úprava ceny o slevu
       if ($sleva && $zaco!='ubyt_C') $kc= round($kc * (100-$sleva)/100);
       $cena['celkem']+= $kc * $pocet;
+      if (!isset($cena['druh'][$druh])) $cena['druh'][$druh]= 0;
       $cena['druh'][$druh]+= $kc * $pocet;
+      if (!isset($cena['abbr'][substr($druh,0,4)])) $cena['abbr'][substr($druh,0,4)]= 0;
       $cena['abbr'][substr($druh,0,4)]+= $kc * $pocet;
       $cena['cena'][$zaco]= $kc * $pocet;
       $dph_c= $kc * $pocet - ($kc * $pocet) / ((100 + $d->dph) / 100);
@@ -1234,6 +1172,7 @@ function dum_vzorec_cena($vzorec,$rok_ceniku,$idd,$idp=0) { //trace();
       $cena['cena_dph'][$zaco]= $dph_c;
       $cena['rozpis'][$zaco]= $pocet;
       $cena['polozka'][$zaco]= (object)['polozka'=>$d->polozka,'cena'=>$kc,'dph'=>$d->dph];
+      if (!isset($cena['druh2'][$druh]['cena'])) $cena['druh2'][$druh]['cena']= 0;
       $cena['druh2'][$druh]['cena']+= $kc * $pocet;
     }
     if ($s) { // dotované
@@ -1252,6 +1191,7 @@ function dum_vzorec_cena($vzorec,$rok_ceniku,$idd,$idp=0) { //trace();
       $cena['cena_dph'][$zaco_d]= $dph_s;
       $cena['rozpis'][$zaco_d]= $pocet;
       $cena['polozka'][$zaco_d]= (object)['polozka'=>"$d->polozka ... dotovaná cena",'cena'=>$kc,'dph'=>$d->dph];
+      if (!isset($cena['druh2'][$druh]['cena'])) $cena['druh2'][$druh]['cena']= 0;
       $cena['druh2'][$druh]['cena']+= $kc * $pocet;
     }
     if ($z) { // zadarmo
@@ -1261,8 +1201,11 @@ function dum_vzorec_cena($vzorec,$rok_ceniku,$idd,$idp=0) { //trace();
       $cena['rozpis'][$zaco_z]= $pocet;
       $cena['polozka'][$zaco_z]= (object)['polozka'=>"$d->polozka ... zdarma",'cena'=>0,'dph'=>0];
     }
+    if (!isset($cena['druh2'][$druh])) $cena['druh2'][$druh]= [];   
     $cena['druh2'][$druh]['druh']= $d->druh;
+    if (!isset($cena['dph'][$d->dph])) $cena['dph'][$d->dph]= 0;
     $cena['dph'][$d->dph]+= $dph;
+    if (!isset($cena['druh2'][$druh]['dph'])) $cena['druh2'][$druh]['dph']= 0;
     $cena['druh2'][$druh]['dph']+= $dph;
     $cena['druh2'][$druh]['sazba']= $d->dph;
   }
@@ -1272,7 +1215,7 @@ function dum_vzorec_cena($vzorec,$rok_ceniku,$idd,$idp=0) { //trace();
 function dum_rozpis2vzorec($rozpis) {
   $vzorec= ''; $del= '';
   foreach ($rozpis as $i=>$vdz) {
-    list($v,$d,$z)= (array)$vdz;
+    list($v,$d,$z)= array_pad((array)$vdz,3,0);
     $vzorec.= "$del$i:$v:$d:$z"; $del= ',';
   }
   return $vzorec;
@@ -1280,11 +1223,12 @@ function dum_rozpis2vzorec($rozpis) {
 function dum_vzorec2rozpis($vzorec) {
   $rozpis= []; 
   foreach (explode(',',$vzorec) as $iv) {
-    list($i,$v,$d,$z)= explode(':',$iv);
+    list($i,$v,$d,$z)= array_pad(explode(':',$iv),4,0);
     if (!$i) continue;
-    $rozpis[$i][0]+= 0+$v;
-    $rozpis[$i][1]+= 0+$d??0;
-    $rozpis[$i][2]+= 0+$z??0;
+    if (!isset($rozpis[$i])) $rozpis[$i]= [0,0,0];
+    $rozpis[$i][0]+= (int)$v;
+    $rozpis[$i][1]+= (int)$d;
+    $rozpis[$i][2]+= (int)$z;
   }
   return $rozpis;
 }
@@ -1312,7 +1256,9 @@ function dum_objednavka_cena($rozpis,$rok_ceniku,$idd) {
     // případná úprava ceny o slevu
     if ($sleva) $kc= $kc * (100-$sleva)/100;
     $cena['celkem']+= $kc * $pocet;
+    if (!isset($cena['druh'][$druh])) $cena['druh'][$druh]= 0;
     $cena['druh'][$druh]+= $kc * $pocet;
+    if (!isset($cena['dph'][$d->dph])) $cena['dph'][$d->dph]= 0;
     $cena['dph'][$d->dph]+= ($kc * $pocet) / ((100 + $d->dph) / 100);
   }
   return $cena;
@@ -1426,6 +1372,7 @@ function dum_browse_orders($x) {
     while ($rp && (list(
         $uid,$ida,$access,$name,$fname,$note,$osob,$d_nazev,$a_nazev,$typ,$od,$do,$zruseno,$found)
           = pdo_fetch_array($rp))) {
+      $z[$uid]= (object)[];
       $z[$uid]->id_order= $uid;
       $z[$uid]->id_akce= $ida;
       $z[$uid]->curr= $ida==$curr ? 1 : 0;
@@ -1445,7 +1392,7 @@ function dum_browse_orders($x) {
     $y->count= count($z);
     $y->quiet= $x->quiet;
     $y->key_id= 'id_order';
-    if ($x->subcmd=='refresh') $y->oldkey= $x->oldkey;
+    if (($x->subcmd??'')=='refresh') $y->oldkey= $x->oldkey;
     $y->ok= 1;
     if ($seek) $y->seek= $seek_id;
 //    debug($y,"dum_browse_orders>  ");
@@ -1542,19 +1489,26 @@ function dum_browse_order($x) {
         $od= $c[$i+$i_od]= sql_date1($od);
         $do= $c[$i+$i_do]= sql_date1($do);
         // doplníme počty do SUMA - jen pokud nebyla zrušena účast
-        if ($nebyl==0) {
+        if (!($nebyl==1)) {
 
           $pokoj= $c[$i+$i_pokoj];
           if (!in_array($pokoj,$pokoje)) $pokoje[]= $pokoj; 
           if (!$pokoj) $neubytovani[]= $c[$i+$i_prijmeni];
           $ps= explode(',',$pokoj);
           foreach ($ps as $p) {
+            if (!isset($suma->pokoj[$p])) $suma->pokoj[$p]= 0;
             $suma->pokoj[$p]+= 1/count($ps); 
             $pokoj= $p;
           }
           // osobonoci
+          if (!isset($suma->osobonoci)) $suma->osobonoci= 0;
           $suma->osobonoci+= $noci;
           // počty osob podle věku
+          if (!isset($suma->hoste)) $suma->hoste= (object)[];
+          if (!isset($suma->hoste->kids_3)) $suma->hoste->kids_3= 0;
+          if (!isset($suma->hoste->kids_3_9)) $suma->hoste->kids_3_9= 0;
+          if (!isset($suma->hoste->kids_10_15)) $suma->hoste->kids_10_15= 0;
+          if (!isset($suma->hoste->adults)) $suma->hoste->adults= 0;
           if ($vek<3) $suma->hoste->kids_3++;
           elseif ($vek<10) $suma->hoste->kids_3_9++;
           elseif ($vek<18) $suma->hoste->kids_10_15++; // 240719ms !!!!!!!!!  kids_10_18 !!!!!!!!!!
@@ -1564,7 +1518,10 @@ function dum_browse_order($x) {
           $c[$i+$i_fix]= $vzorec ? 1 : 0;
           $zdarma= $c[$i+$i_zdarma];
           $dotace= $c[$i+$i_dotace];
+          if (!isset($suma->dotace)) $suma->dotace= 0;
+          if (!isset($suma->zdarma)) $suma->zdarma= 0;
           $suma->dotace+= $dotace ? 1 : 0;
+          $suma->zdarma+= $zdarma ? 1 : 0;
           $vzorec= $c[$i+$i_vzorec]= $vzorec ?: dum_osoba_vzorec((object)
             ['vek'=>$vek,'pokoj'=>$pokoj,'state'=>$state,'board'=>$board,'noci'=>$noci,
               'ds_zdarma'=>$zdarma,'ds_dotace'=>$dotace,'ds_postylka'=>$c[$i+$i_postylka],
@@ -1583,6 +1540,7 @@ function dum_browse_order($x) {
       $cleni= implode('~',$c);
       $pokoje= implode(',',$pokoje);
       // doplníme pobyt s pokoji
+      $z[$idp]= (object)[];
       $z[$idp]->pokoje= $pokoje;
       $z[$idp]->cleni= $cleni;
       $z[$idp]->idp= $idp;
@@ -1600,7 +1558,7 @@ function dum_browse_order($x) {
     $y->cursor= 0;
     $y->rows= count($z);
     $y->count= count($z);
-    $y->quiet= $x->quiet;
+    $y->quiet= $x->quiet??0;
     $y->ok= 1;
     // dopočet sumy přehled a účtování - pokud jsou hosté
     if ($hostu>0) {
@@ -1708,10 +1666,11 @@ function dum_browse_pobyt($x) {
       $vek= roku_k($narozeni,$od); // věk ns začátku akce
       // doplníme počty do SUMA - jen pokud nebyla zrušena účast
 //      $rozpis= [];
-      if ($nebyl==0) {
+      if (!($nebyl==1)) {
         $ps= explode(',',$pokoj);
         if (!$pokoj) $neubytovani[]= "$jmeno $prijmeni";
         foreach ($ps as $p) {
+          if (!isset($suma->pokoj[$p])) $suma->pokoj[$p]= 0;
           $suma->pokoj[$p]+= 1/count($ps); 
           $pokoj= $p;
         }
@@ -1938,7 +1897,7 @@ function dum_kniha_hostu($par,$export=0) {
     $row[$clmn_i[$fld]]= $val;
     if ($clmn_s[$fld]==1 || $clmn_s[$fld]==2 && !$fakturace_akce) {
       $v= is_array($val) ? $val[0] : $val;
-      $sum[$fld]+= $v;
+      $sum[$fld]+= (int)$v;
     }
 //    debug($row,"ROW");                                                                    /*DEBUG*/
 //    debug($sum,"SUM");                                                                    /*DEBUG*/
@@ -2058,7 +2017,7 @@ function dum_kniha_hostu($par,$export=0) {
           $platba= dum_kniha_castka($up->celkem,$castka,$ne_ubyt);
           $row_set('platba',$fakturace_akce && !$faktura ? 0 : $platba);
           $row_set('rozdil',$fakturace_akce && !$faktura 
-              ? 0 : (is_array($platba) ? $platba[0] : $platba) - $predpis);
+              ? 0 : (is_array($platba) ? (int)$platba[0] : (int)$platba) - $predpis);
           $row_set('nx',$nx>1 ? "{$nx}x" : ''); 
           $row_set('kdy',$datum);
           // pokud je chtěn rozklad, doplň jej
@@ -2178,7 +2137,7 @@ function dum_kniha_hostu_tab2html($tab,$excel) {
     $colspan= $span ? " colspan='".($span+1)."'" : '';
     $noborder= $iclass ? '' : " style='border:none'";
     $leg[$r][$iclmn[$i]]= "<td$class$colspan$noborder>$popis</td>";
-    $wleg[$r][$iclmn[$i]]= $span ?? 0;
+    $wleg[$r][$iclmn[$i]]= (int)$span;
     if ($excel) { // záhlaví sloupců
       $A= $clmn[$i];
       $attr= $row_class[$iclass][1] ? "::border=t {$row_class[$iclass][1]}" : '';
@@ -2259,7 +2218,7 @@ function dum_kniha_hostu_tab2html($tab,$excel) {
           $align= " align='right'";
           $style= $val<0 ? " style='color:red'" : '';
           $xls_fmt= '::kc right';
-          $val_html= number_format($val,0,'.','&nbsp;');
+          $val_html= is_numeric($val) ? number_format((float)$val,0,'.','&nbsp;') : $val;
           break;
         case 't': 
           $xls_fmt= '::left';
