@@ -1,5 +1,68 @@
 <?php
 
+# --------------------------------------------------------------------------------- mrop web_login
+# zjistí, kdo z účastníků akce se po konání akce přihlásil do komunitní části www.chlapi.cz
+function mrop_web_login(int $behem)
+{  //trace();
+  $html = '';
+  // od roku 2018 se zaznamenává přihlášení na chlapi.cz
+  for ($rok = date('Y'); $rok >= 2018; $rok--) {
+    $id_akce = select("id_duakce", "akce", "YEAR(datum_od)=$rok AND mrop=1");
+    $html .= '<br>'.akce_web_login($id_akce,$behem);
+  }
+  return $html;
+}
+# --------------------------------------------------------------------------------- akce web_login
+# zjistí, kdo z účastníků akce se po konání akce přihlásil do komunitní části www.chlapi.cz
+# $behem - počet měsíců po akci, během kterých sledujeme přihlášení
+function akce_web_login(int $id_akce, int $behem=3) {  //trace();
+  $web= array();
+  $po_datu= "";
+  $rok= 0;
+  $celkem= 0;
+  $celkem_ok= 0;
+  $rp= pdo_qry("
+    SELECT jmeno,prijmeni,IF(o.email='',r.emaily,o.email) AS email,datum_do
+    FROM pobyt AS p
+    JOIN akce ON p.id_akce= akce.id_duakce
+    JOIN spolu AS s USING(id_pobyt)
+    JOIN osoba AS o ON s.id_osoba=o.id_osoba
+    LEFT JOIN tvori AS t ON t.id_osoba=o.id_osoba
+    LEFT JOIN rodina AS r USING(id_rodina)
+    WHERE id_akce=$id_akce AND funkce IN (0,1)
+    ORDER BY prijmeni,jmeno
+  ");
+  while ( $rp && (list($jmeno,$prijmeni,$email,$datum_do)= pdo_fetch_row($rp)) ) {
+    $web["$prijmeni:$jmeno"]= '';
+    $po_datu= $datum_do;
+    $rok= date('Y', strtotime($datum_do));
+    $datum2= date('Y-m-d', strtotime("$datum_do +$behem months"));
+    $celkem++;
+    // zpracování jednotlivých mailů
+    $emails= preg_split('/\s*[,;]\s*/',$email,0,PREG_SPLIT_NO_EMPTY);
+    $ok= 0;
+    foreach ($emails as $e) {
+      $e= trim($e);
+      if ($e) {
+        // zpracování jednotlivých emailů -- display("$id_pobyt,$id_osoba,$e");
+        list($msg,$rok_login)= select("msg,YEAR(day)","chlapi._touch",
+          "`module` = 'log' AND `menu` = 'login' AND `msg` REGEXP '^(ok|ko)' AND `msg` LIKE '%|$e|%' 
+              AND `day` >= '$datum_do' AND `day` <= '$datum2'
+              ORDER BY day DESC LIMIT 1",
+          "chlapi");
+        // pokud je $e obsaženo v $msg
+        if ( $msg ) {
+          $web["$prijmeni:$jmeno"]= $rok_login;
+          $ok++;
+        }
+      }
+    }
+    if ( $ok ) $celkem_ok++;
+  }
+  $proc= $celkem ? round(100*$celkem_ok/$celkem) : 0;
+  // debug($web,"přístupy od dne $po_datu ($celkem_ok/$celkem) $proc%");
+  return "v roce $rok se $proc% během $behem měsíců přihlásilo po akci na chlapi.cz";
+}
 # -------------------------------------------------------------------------------------- akce2 zmeny
 # vrácení klíčů pobyt u kterých došlo ke změně po daném datu a čase
 function akce2_zmeny($id_akce,$h) {  trace();
@@ -345,7 +408,7 @@ function ucast2_chain_oso($idoo,$idr=0) {
   $prijmeni= $o->prijmeni;
   if ( !trim($prijmeni) ) { goto end; }
   $obec= $o->adresa ? $o->obec : '';
-  $emaily= $items2array($ox->email);
+  //$emaily= $items2array($ox->email);
   $narozeni= $o->narozeni=='0000-00-00' ? '' : $o->narozeni;
   $narozeni_yyyy= substr($o->narozeni,0,4);
   $narozeni_11= substr($o->narozeni,5,5)=="01-01" ? $narozeni_yyyy : '';
@@ -433,7 +496,7 @@ function ucast2_chain_oso($idoo,$idr=0) {
   // míra podobnosti osob
   $nx0= count($x);
   $i0= 0;
-  $orgs= (int)$ro->access;
+  $orgs= (int)$o->access;
   foreach ($x as $i=>$xi) {
     $xi->asi.= $xi->bydliste ? 'b' : '';
     $xi->asi.= $xi->narozeni ? 'n' : '';
@@ -928,7 +991,7 @@ function ucast2_browse_ask($x,$tisk=false) {
           }
         }
       }
-  problem:
+  
       # vynechání prázdného pobytu pečounů
       if ( $p->funkce==99 && !$pecouni ) {
         unset($pobyt[$idp]);
@@ -1659,7 +1722,7 @@ function akce2_skup_renum($akce) {
     }
     $msg= "bylo přečíslováno $n skupinek";
   }
-end:
+//end:
   return $msg;
 }
 # ------------------------------------------------------------------------------- akce2 osoba_rodiny
@@ -1789,7 +1852,7 @@ function ucast2_pridej_rodinu($id_akce,$id_rodina,$hnizdo=0) { trace();
   }
   else {
     // vložení nového pobytu
-    $rod= $pouze==0 && $info->rod ? $info->rod : 0;
+    //$rod= $pouze==0 && $info->rod ? $info->rod : 0;
     // přidej k pobytu
     $chng= array(
       (object)array('fld'=>'id_akce',   'op'=>'i','val'=>$id_akce),
