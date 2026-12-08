@@ -4,7 +4,7 @@
 # propojení s www.setkani.org - vrátí text a url článku s popisem akce tzn. s nastaveným id_akce
 function web_prihlaska_url($ida) {  trace();
   global $web_setkani;
-  $web= explode("//", $web_setkani)[1];
+  $web= $web_setkani ? explode("//", $web_setkani)[1] : '';
   $a= "nemá článek na $web";
   $path= '';
   $uid= select("uid","tx_gncase_part","id_akce='$ida' AND !deleted AND !hidden",'setkani');
@@ -467,9 +467,9 @@ function prihl_open($ida,$hotove=1) { trace();
     $nmi+= preg_match('/^[I]/',$jak) ? 1 : 0;
   }
   $Jake= $hotove ? "Dokončené" : "Nedokončené";
-  $mobilem= round(100*$nm/$n);
-  $android= $mobilem ? round(100*$nma/$nm) : 0;
-  $iphone= $mobilem ? round(100*$nmi/$nm) : 0;
+  $mobilem= $n ? round(100*$nm/$n) : 0;
+  $android= $nm ? round(100*$nma/$nm) : 0;
+  $iphone= $nm ? round(100*$nmi/$nm) : 0;
   $html.= $mobilem ? "<p><i>Celkem $mobilem% mobilem (z toho Android $android%, iPhone $iphone%)</i></p>" : '';
   $html.= "<h3>$Jake přihlášky nově registrovaných</h3><table>$novi</table>";
   $html.= "<h3>$Jake přihlášky známých</h3><table>$znami</table>";

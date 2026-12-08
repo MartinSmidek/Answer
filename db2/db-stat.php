@@ -1319,7 +1319,7 @@ __XLS;
     $lc= 0;
 //     foreach ($c as $id=>$val) { -- míchalo sloupce
     foreach ($tab->flds as $id) {
-      $val= $c[$id];
+      $val= $c[$id] ?? '';
       $A= Excel5_n2col($lc);
       $format= '';
       if (isset($tab->expr[$i][$id]) ) {
@@ -1668,7 +1668,7 @@ function chart_akce($par) { debug($par,'chart_akce','','T');
           WHERE id_akce='$ida' AND $funkce $AND_cs";
         $rp= pdo_qry($qp);
         while ( $rp && (list($idp,$datum)= pdo_fetch_row($rp)) ) {
-          if (substr($datum,0,4)==$rok)
+          if (substr($datum??'',0,4)==$rok)
             $data[0+substr($datum,5,2)]++;
           else
             $data[0]++;

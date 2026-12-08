@@ -3223,7 +3223,7 @@ function log_write($clmn,$value) { // ------------------------------------------
       display("LOG_WRITE fail for:$clmn=$val");
   }
   elseif ($TRACE)
-      display("LOG_WRITE fail for:$clmn=$val - no sesssion");
+      display("LOG_WRITE fail for:$clmn - no sesssion");
 }
 function log_append_stav($novy) { // ---------------------------------------------------- log write
   global $AKCE, $TRACE;
@@ -3913,8 +3913,8 @@ function simple_mail($replyto,$address,$subject,$body,$cc='') {
   else {
     require_once "$abs_root/ezer$ezer_version/server/ezer_mailer.php";
     $mail= new Ezer_PHPMailer($serverConfig);
-    if ( $mail->Ezer_error ) { 
-      $msg= $mail->Ezer_error;
+    if ( $mail->Ezer_error??1 ) { 
+      $msg= $mail->Ezer_error??"CHYBA při inicializaci mailu: neznámý problém";
       goto end;
     }
     $mail->SetFrom($mail->From,$serverConfig->FromName);

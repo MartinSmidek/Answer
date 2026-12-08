@@ -50,7 +50,7 @@ function ucet_potv($par,$access) { trace();
     $dar_jmeno= $row->b= $grow[1]->v;
     $castka=    $row->c= $grow[2]->v;
     $ref=       $row->d= $grow[3]->v;
-    $auto=      $row->e= $grow[4]->v;
+    $auto=      $row->e= $grow[4]->v ?? '';
     $manual=    $row->f= $grow[5]->v=='0' ? 'O' : $grow[5]->v;
     $oprava=    $row->g= $grow[6]->v;
     $filler=    $row->h= $grow[7]->v;

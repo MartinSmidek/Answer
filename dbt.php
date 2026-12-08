@@ -204,6 +204,7 @@
     'login_interval' => 120, // minuty povolené nečinosti
     'favicon' => $favicon,
     'watch_pin' => 1,   // true = povolit dvoufázové přihlašování pomocí _user.usermail a PINu
+    'watch_smtp' => 2,  // index SMTP serveru pro odesílání mailů (číselník smtp_srv)
     'watch_key' => 1,   // true = nebo povolit přístup jen po vložení klíče
     'watch_ip' => 1,    // true = jinak povolit přístup jen ze známých IP adres
     'title_right' => $jirka_flag.$title,

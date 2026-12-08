@@ -720,7 +720,7 @@ function akce2_soubeh_nastav($id_akce,$nastavit=1) {  trace();
       goto end;
     }
     elseif ( $pocet>1 ) {
-      $msg= "Souběžná akce již existuje (tzn. již jsou $počet akce se stejným začátkem a místem konání)";
+      $msg= "Souběžná akce již existuje (tzn. již jsou $pocet akce se stejným začátkem a místem konání)";
       goto end;
     }
     elseif ( $nic ) {
@@ -1053,6 +1053,7 @@ function akce2_hnizda($akce,$par=null,$title='',$vypis='',$export=false) { trace
   }
 //                                           debug($clmn,"akce2_pobyty");
   $titl= array($VPS,'nováčci','repetenti','pečouni','organizace akce','náhradníci');
+  $tables= '';
   foreach ($info->title as $h=>$hnizdo) {
     $tables.= "<h3>$hnizdo</h3>";
     $s_pary= array(0,0,0,0,0,0);
@@ -1173,7 +1174,7 @@ function akce_ciselnik($rok) {
 function akce_roky() {
 //  ';
   $res= pdo_query("SHOW TABLES LIKE 'ds_order'");
-  $UNION= $res->num_rows
+  $UNION= $res->num_rows??0
     ? "UNION
         SELECT DISTINCT YEAR(FROM_UNIXTIME(fromday)) AS rok FROM ds_order
         WHERE deleted=0 AND fromday IS NOT NULL AND fromday>0"
