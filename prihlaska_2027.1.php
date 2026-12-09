@@ -56,7 +56,8 @@ if ($SID) {
 }
 session_start();
 //session_start(['cookie_lifetime'=>60*60*24*2]); // dva dny
-error_reporting(0);
+$error_reporting= 0;
+error_reporting($error_reporting);
 //ini_set('display_errors', 'On');
 set_error_handler(function ($severity, $message, $file, $line) {
     throw new ErrorException($message, 0, $severity, $file, $line);
@@ -1123,7 +1124,7 @@ function prihlasit() { trace();
   // generování PDF s osobními a citlivými údaji pro Letní kurz
   if (($akce->p_dokument??0)) {
     $to_save= $TEST>1 ? 0 : 1;
-    $msg= typ_akce('M') ? gen_html_M($to_save) : gen_html_E($to_save);
+    $msg= typ_akce('M') ? gen_html_M($to_save) : (typ_akce('I') ? gen_html_I($to_save) : gen_html_E($to_save));
     if ($TEST) display($msg);
   }
   log_write_changes(); // po zápisu do pobytu
@@ -2261,13 +2262,14 @@ __EOD;
 }
 
 function connect_db() { // -------------------------------------------------------------- connect db
- global $ezer_server, $dbs, $db, $ezer_db, $USER, $ezer_version, $ORG,
+ global $ezer_server, $dbs, $db, $ezer_db, $USER, $ezer_version, $ORG, $error_reporting,
      $kernel, $ezer_path_serv, $mysql_db_track, 
      $ezer_path_root, $abs_root, $answer_db, $mysql_tracked, $totrace, 
      $y; // $y je obecná stavová proměnná Ezer
   global $TEST;
   date_default_timezone_set('Europe/Prague');
-  if ($TEST || isset($_GET['err']) && $_GET['err'] ) error_reporting(-1); else error_reporting(0);
+  $error_reporting= ($TEST || isset($_GET['err']) && $_GET['err'] ) ? -1 : 0;
+  error_reporting($error_reporting);
   ini_set('display_errors', 'On');
   // prostředí Ezer
   $USER= (object)['abbr'=>'WEB'];
@@ -3671,6 +3673,40 @@ function souhrn($ucel) {
   // konec: text, maily, úščastníci
   return [$html,$emails,$ucastnici];
 } // souhrn přihlášky pro kontrolu a vložení do mailu
+function gen_html_end(&$html, $to_save=0) {
+# vložit přihlášku jako PDF do záložky Dokumenty daného pobytu
+  global $error_reporting;
+  $html= strtr($html,['&quot;'=>'"',"&apos;"=>"'"]);
+  if ($to_save) {
+    global $path_files_h, $AKCE, $vars;
+    $foot= '';
+    if ($to_save==1) {
+      $fname= "online-prihlaska.pdf";
+      $idp= $vars->pobyt->id_pobyt;
+      $f_abs= "{$path_files_h}pobyt/{$fname}_$idp";
+      error_reporting(0); // suppress warnings for PDF generation
+      tc_html($f_abs,$html,$foot);
+      error_reporting($error_reporting); // restore error reporting
+      $html= "Přihláška byla vložena do záložky Dokumenty jako soubor $fname ";
+    }
+    else {
+      $idp= $vars->id_prihlaska;
+      $fname= "{$AKCE}_prihlaska_$idp";
+      $fdir= "{$path_files_h}prihlaska";
+      if (file_exists($fdir)) {
+        $f_abs= "$fdir/{$fname}.pdf";
+        if (file_exists($f_abs)) {
+          rename($f_abs,"$f_abs.pdf");
+        }
+        tc_html($f_abs,$html,$foot);
+        $html= "Přihláška byla skrytě vložena do ../files/(root)/prihlaska jako soubor {$fname}_$idp ";
+      }
+      else {
+        log_error("nepřístupná složka '$fdir'");
+      }
+    }
+  }
+} // vložení PDF přihlášky do souborů
 function gen_html_M($to_save=0) {
 # vygeneruje textový tvar přihlášky, pro to_save=1 uloží do pobyt to_save=2 uloží do prihlasky
   global $ORG, $akce, $vars, $o_fld;
@@ -3811,36 +3847,7 @@ function gen_html_M($to_save=0) {
   $html.= "</table>";
   if ($akce->p_upozorneni)
     $html.= "<p><i>Souhlas obou manželů s podmínkami účasti na kurzu byl potvrzen $ted.</i></p>";
-  // vložit přihlášku jako PDF do záložky Dokumenty daného pobytu
-  $html= strtr($html,['&quot;'=>'"',"&apos;"=>"'"]);
-  if ($to_save) {
-    global $path_files_h;
-    $foot= '';
-    if ($to_save==1) {
-      $fname= "online-prihlaska.pdf";
-      $idp= $vars->pobyt->id_pobyt;
-      $f_abs= "{$path_files_h}pobyt/{$fname}_$idp";
-      tc_html($f_abs,$html,$foot);
-      $html= "Přihláška byla vložena do záložky Dokumenty jako soubor $fname ";
-    }
-    else {
-      global $AKCE;
-      $idp= $vars->id_prihlaska;
-      $fname= "{$AKCE}_prihlaska_$idp";
-      $fdir= "{$path_files_h}prihlaska";
-      if (file_exists($fdir)) {
-        $f_abs= "$fdir/{$fname}.pdf";
-        if (file_exists($f_abs)) {
-          rename($f_abs,"$f_abs.pdf");
-        }
-        tc_html($f_abs,$html,$foot);
-        $html= "Přihláška byla skrytě vložena do ../files/(root)/prihlaska jako soubor {$fname}_$idp ";
-      }
-      else {
-        log_error("nepřístupná složka '$fdir'");
-      }
-    }
-  }
+  gen_html_end($html, $to_save);
   return $html;
 } // vytvoření PDF pro Manželská setkání / LK
 function gen_html_E($to_save=0) {
@@ -3904,38 +3911,57 @@ function gen_html_E($to_save=0) {
     $html.= "<tr><th>$u[0]</th><$td>$u[1]</td></tr>";
   }
   $html.= "</table>";
-  // vložit přihlášku jako PDF do záložky Dokumenty daného pobytu
-  $html= strtr($html,['&quot;'=>'"',"&apos;"=>"'"]);
-  if ($to_save) {
-    global $path_files_h;
-    $foot= '';
-    if ($to_save==1) {
-      $fname= "online-prihlaska.pdf";
-      $idp= $vars->pobyt->id_pobyt;
-      $f_abs= "{$path_files_h}pobyt/{$fname}_$idp";
-      tc_html($f_abs,$html,$foot);
-      $html= "Přihláška byla vložena do záložky Dokumenty jako soubor $fname ";
-    }
-    else {
-      global $AKCE;
-      $idp= $vars->id_prihlaska;
-      $fname= "{$AKCE}_prihlaska_$idp";
-      $fdir= "{$path_files_h}prihlaska";
-      if (file_exists($fdir)) {
-        $f_abs= "$fdir/{$fname}.pdf";
-        if (file_exists($f_abs)) {
-          rename($f_abs,"$f_abs.pdf");
-        }
-        tc_html($f_abs,$html,$foot);
-        $html= "Přihláška byla skrytě vložena do ../files/(root)/prihlaska jako soubor {$fname}_$idp ";
-      }
-      else {
-        log_error("nepřístupná složka '$fdir'");
-      }
-    }
-  }
+  gen_html_end($html, $to_save);
   return $html;
 } // vytvoření PDF pro EROP
+function gen_html_I($to_save=0) {
+# vygeneruje textový tvar přihlášky, pro to_save=1 uloží do pobyt to_save=2 uloží do prihlasky
+  global $akce, $vars, $TEXT;
+  $ted= date("j.n.Y H:i:s");
+  $html= '';
+  $html.= "<h3 style=\"text-align:center;\">Údaje z online přihlášky na akci \"$akce->nazev\"</h3>";
+  $html.= "<p style=\"text-align:center;\"><i>vyplněné $ted a doplněné dříve svěřenými osobními údaji</i></p>";
+  $p= gets('p');
+  $m= gets('o',$vars->ido);
+  $udaje= [
+    ['Jméno a příjmení', "$m->jmeno $m->prijmeni"], 
+    ['Adresa',           "$m->ulice, $m->psc $m->obec"], 
+    ['Telefon',           $m->telefon ],
+    ['E-mail',            $m->email], 
+    ['Datum narozeni',    $m->narozeni],
+    $akce->p_obcanky ? ['Č. OP nebo cest. dokladu', $m->obcanka ] : [],
+  ];
+  $width= $to_save ? 'width:100%;' : '';
+  $html.= "
+    <style>
+      table.prihlaska { $width border-collapse: collapse; }
+      table.prihlaska td { border: 1px solid grey; }
+      table.prihlaska th { text-align:center; }
+    </style>
+    ";
+  $table_attr= "class=\"prihlaska\" cellpadding=\"7\"";
+  $td= "td colspan=\"2\"";
+  $html.= "<table $table_attr>";
+  foreach ($udaje as $u) {
+    if ($u) 
+      $html.= "<tr><th>$u[0]</th><$td>$u[1]</td></tr>";
+  }
+  $html.= "</table>";
+  $html.= "<p>$TEXT->EROP_1</p>";
+  $udaje= [
+    ['Účastnil jste se již nějakých setkání pro muže',   $p->XakceQ ? $p->Xakce : '-'],
+    ['Jaké motivy vás vedou k účasti na této akci?',      $p->Xmrop_2],
+    ['Kde a od koho jste se o tomto rituálu dozvěděl?',   $p->Xmrop_3],
+  ];
+  $html.= "<table $table_attr>";
+  $td= "td colspan=\"2\"";
+  foreach ($udaje as $u) {
+    $html.= "<tr><th>$u[0]</th><$td>$u[1]</td></tr>";
+  }
+  $html.= "</table>";
+  gen_html_end($html, $to_save);
+  return $html;
+} // vytvoření PDF pro MROP
 function do_session_restart() { // ---------------------------------------------- do session_restart
   global $AKCE;
   unset($_SESSION[$AKCE]);
