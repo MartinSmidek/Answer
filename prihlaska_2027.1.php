@@ -15,6 +15,7 @@
  * 
  * 2026-12-08 umožnění typu I pro MROP (doplňující otázky, žádosti, PDF)
  * 2026-11-xx korekce deprecated a příčin warningů pro PHP 8.x 
+ * verze 2027.1
  * 2026-01-29 přidáno p_sluzba_vps, pokud p_upozorneni=0 zobrazí se ale bez []
  * 2026-01-24 umožnění typu E pro EROP (doplňující otázky, žádosti, PDF)
  * 2026-01-19 typ má odlišnou interpretaci podle organizace - typ_akce(typs[,org])
@@ -534,7 +535,7 @@ function polozky() { // --------------------------------------------------------
       'Xstav'     =>[20,'* rodinný stav','select','ab'],
       'Xdeti'     =>[5,'počet dětí','','ab'],
     ] : [],
-    typ_akce('MI') && ($akce->p_akt_stav??0) ? [
+    typ_akce('MI') ? [
       'vzdelani'  =>[20,'* vzdělání','sub_select','ab'],
       'zamest'    =>[35,'* povolání, obor, ve kterém pracujete/budete pracovat','','ab'],
       'cirkev'    =>[25,'* vztah ke křesťanství/církev','select','ab'],
@@ -1891,10 +1892,8 @@ function form_I($new) { trace();
         'kontrola'=>[], // seznam položek s chybou
         'pozn'=>1,
         'souhlas'=>$akce->p_souhlas,
-        // 'zadost'=>$akce->p_zadost,
-        // 'zadost2'=>$akce->p_zadost2,
-        //  'stav'=>$akce->p_akt_stav,
-        //  'deti'=>$akce->p_akt_deti,
+        'stav'=>$akce->p_akt_stav,
+        'deti'=>$akce->p_akt_deti,
     ];
     log_write_changes();  // zapiš počáteční skeleton form
   }
@@ -2871,7 +2870,7 @@ function kompletuj_pobyt_ucastnik($idr,$ido) { // ----- kompletuj jednotlivce a 
     nacti_rodinu($idr);        
   } // rodina existuje - jen klient
   // pokud je typ_akce=J a známe rodinu, vypočítej položky p_akt_stav a p_akt_deti
-  if (typ_akce('J') && $idr>0 && ($akce->p_akt_stav || $akce->p_akt_deti)) {
+  if (typ_akce('JI') && $idr>0 && ($akce->p_akt_stav || $akce->p_akt_deti)) {
     db_nacti_cleny_rodiny($idr);
     $deti= 0; $partner= 0; 
     foreach (array_keys($vars->cleni) as $id) {
@@ -3002,6 +3001,7 @@ function db_vytvor_nebo_oprav_clena($id) { // --------------------------- db vyt
       // případně vyměníme $id za $ido v _o_dite a o_pecoun
       $rewrite($id,$ido);
 //      unset($vars->cleni[$id]);
+      if ($vars->ido==$id) $vars->ido= $ido; // klient dostane skutečné id_osoba
       append_log("  <b style='color:blue'>dupl</b> ... pro $jmeno $prijmeni nalezena id_osoba=$ido");
       log_write('id_osoba',$ido);
     }
@@ -3050,6 +3050,7 @@ function db_vytvor_nebo_oprav_clena($id) { // --------------------------- db vyt
     $novy= 1;
     $vars->cleni[$ido]= $vars->cleni[$id];
     if ($vars->ido==$id) { // zapíšeme id klienta
+      $vars->ido= $ido; // záporný index se po smazání fantomů už nenajde
       log_write('id_osoba',$ido);
     }
     // případně vyměníme $id za $ido v _o_dite a o_pecoun
@@ -3930,6 +3931,11 @@ function gen_html_I($to_save=0) {
     ['E-mail',            $m->email], 
     ['Datum narozeni',    $m->narozeni],
     $akce->p_obcanky ? ['Č. OP nebo cest. dokladu', $m->obcanka ] : [],
+    $akce->p_akt_stav ? ['Aktuální stav', $m->Xstav ] : [],
+    $akce->p_akt_stav ? ['Počet dětí', $m->Xdeti ] : [],
+    ['Příslušnost k církvi',  $m->cirkev],
+    ['Vzdělání',              $m->vzdelani],
+    ['Povolání, zaměstnání',  $m->zamest],
   ];
   $width= $to_save ? 'width:100%;' : '';
   $html.= "
