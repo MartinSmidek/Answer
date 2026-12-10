@@ -444,7 +444,7 @@ function polozky() { // --------------------------------------------------------
   //        je to ale nutné pro každou položku naprogramovat 
   $p_fld= array_merge( // zobrazené položky tabulky POBYT, nezobrazené: id_pobyt
     [ 'pracovni'    =>['64/4','sem prosím napište vzkaz organizátorům, např. informace, '
-        . 'které nebylo možné nikam napsat','area'], // pro MO pobyt.pracovni, pro RJE pobyt.poznamka
+        . 'které nebylo možné nikam napsat','area'], // pro MO pobyt.pracovni, pro RJEI pobyt.poznamka
       'funkce'      =>[0,'funkce na akci','select'],
       'sleva_zada'  =>[ 0,'Žádám o poskytnutí slevy','check_sleva'],
       'sleva_duvod' =>['64/4','* napište, proč žádáte o slevu','area'],
@@ -1904,7 +1904,7 @@ function form_I($new) { trace();
   
     $pobyt.= "<p>$TEXT->EROP_1</p>"
         . elem_input('p',0,['XakceQ']) . elem_input('p',0,['Xakce'],1)
-        . elem_input('p',0,['Xmrop_2','Xmrop_3']);
+        . elem_input('p',0,['Xmrop_2','Xmrop_3','pracovni']);
 
   // žádost o slevu
   if ($akce->p_sleva) {
@@ -2217,7 +2217,7 @@ function page() {
         <div $hide id='usermail' title='usermail' class='box'>
           <p id='usermail_nad'>$TEXT->usermail_nad1</p>
           <input id='email' title='váš email' type="text" size="24" value='$TEST_mail' placeholder='@'>
-          <input $hide id='pin' title='doručený PIN' type='text' size="4" >
+          <input $hide id='pin' title='doručený PIN' type='text' size="5" >
           <button id='zadost_o_pin' onclick="php('email', this);">Požádat o PIN</button>
           <button $hide id='kontrola_pinu' onclick="php('pin', this);">ověřit PIN</button>
           <span $hide id='registrace'>
@@ -3213,7 +3213,7 @@ function db_zapis_pecovani($id_dite,$id_pecoun) { // ---------------------------
 }
 function db_close_pobyt($fld_plus) { // --------------------------------------------- db close_pobyt
 # fld_plus ... zápis hodnot mimo těch funkce polozky - např. strava
-# polozka pracovni se pro MO zapisuje do pobyt.pracovni pro RJE do pobyt.poznamka
+# polozka pracovni se pro MO zapisuje do pobyt.pracovni pro RJEI do pobyt.poznamka
   global $p_fld, $vars;
   // úschova pobyt
   $idr= key($vars->rodina);
@@ -3229,7 +3229,7 @@ function db_close_pobyt($fld_plus) { // ----------------------------------------
     if (!isset($p_fld[$f]) || substr($f,0,1)=='X') continue; // položka začínající X nepatří do tabulky
     if (in_array($f,['funkce'])) continue; // dávají se vždy
     if (is_array($vals) && isset($vals[1]) && $vals[1]!=$vals[0]) {
-      if ($f=='pracovni' && (typ_akce('RJE') || typ_akce('MO',[2]))) $f= 'poznamka';
+      if ($f=='pracovni' && (typ_akce('RJEI') || typ_akce('MO',[2]))) $f= 'poznamka';
       $chng[]= (object)['fld'=>$f, 'op'=>'i','val'=>$vals[1]];
     }
   } 
@@ -3956,9 +3956,12 @@ function gen_html_I($to_save=0) {
   $html.= "<p>$TEXT->EROP_1</p>";
   $udaje= [
     ['Účastnil jste se již nějakých setkání pro muže',   $p->XakceQ ? $p->Xakce : '-'],
-    ['Jaké motivy vás vedou k účasti na této akci?',      $p->Xmrop_2],
-    ['Kde a od koho jste se o tomto rituálu dozvěděl?',   $p->Xmrop_3],
+    ['Jaké motivy vás vedou k účasti na této akci?',     $p->Xmrop_2],
+    ['Kde a od koho jste se o tomto rituálu dozvěděl?',  $p->Xmrop_3],
   ];
+  if ($p->pracovni??'') {
+    $udaje[]= ['Vzkaz pro organizátory', $p->pracovni];
+  }
   $html.= "<table $table_attr>";
   $td= "td colspan=\"2\"";
   foreach ($udaje as $u) {
