@@ -885,7 +885,8 @@ form _page [,,275,360] {
   label [13,330,207,20] { tag:'pri,M,O,R,J,E,I' title:'<b>Registrace a OOÚ</b>' }
     check p_registrace [30,350,206,] { tag:'pri,M,O,R,J,E,I', title:'povolit registraci s novým mailem'}
     check p_souhlas [250,350,194,] { tag:'pri,M,O,R,J,E,I', title:'vyžadovat souhlas (GDPR)'}
-  label [13,390,151,20] { tag:'pri,E,I' title:'<b>Nastavení pro EROP</b>' }
+  label [13,390,151,20] { tag:'pri,E' title:'<b>Nastavení pro EROP</b>' }
+  label [13,390,151,20] { tag:'pri,I' title:'<b>Nastavení pro MROP</b>' }
   label [13,390,151,20] { tag:'pri,M,O' title:'<b>Nastavení pro akce MS</b>' }
     check p_strava [30,426,218,] { tag:'pri,M,O', title:'MS: specifikace stravy,'}
     field p_detska_od [251,427,30,] { tag:'pri,M,O', title:'dětská porce od: ', format:'r'}
