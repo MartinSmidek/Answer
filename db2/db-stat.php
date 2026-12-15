@@ -1641,7 +1641,7 @@ function chart_akce($par) { debug($par,'chart_akce','','T');
     $chart->series= array();
   switch ($par->type) {
     // --------------------------------------------------------------- obecné
-    case 'prihlasky':
+    case 'prihlasky':{
       $pro= $par->pro;
       $od= $par->od;
       $do= $par->do ?: $letos;
@@ -1707,9 +1707,9 @@ function chart_akce($par) { debug($par,'chart_akce','','T');
         <li>zobrazují se jen $prihlasky
         <li>graf lze zobrazit $nejdriv
         </ol>";
-      break;
+      break;}
     // --------------------------------------------------------------- specifické pro MS
-    case 'skupinky': 
+    case 'skupinky': {
       $chart->title= 'Počty skupinek v daném roce podle velikosti';
       $x= $roky= $tri= $ctyri= $divna= array();
       $ix= $je_divna= 0;
@@ -1755,8 +1755,8 @@ function chart_akce($par) { debug($par,'chart_akce','','T');
         <br>zobrazení grafu předpokládá, že je v databázi zapsáno složení skupinek.
         <br>Pokud má nějaká skupinka jiný počet párů než tři nebo čtyři, přidá se červená série.
         </i>";
-      break;
-    case 'histogram': // ignoruje $par->do
+      break;}
+    case 'histogram': { // ignoruje $par->do
       $chart->title= 'Vstup do manželství účastníků kurzu';
       $rok= $par->od;
       $dot_par= (object)array('zdroj'=>'akce','par1'=>'rok','step_man'=>1,'org'=>$org);
@@ -1772,8 +1772,8 @@ function chart_akce($par) { debug($par,'chart_akce','','T');
 //        debug($chart); $y->err= '.'; goto end;
       $chart->yAxis= array((object)array(),(object)array());
       $chart->xAxis= array((object)array(),(object)array());
-      break;
-    case 'novacci':
+      break;}
+    case 'novacci':{
       $chart->title= 'Délka manželství před první účastí na kurzu';
       $od= $par->od;
       $do= $par->do ?: date('Y');
@@ -1796,8 +1796,8 @@ function chart_akce($par) { debug($par,'chart_akce','','T');
         <br>korektnost grafu předpokládá, že je v databázi správně zapsána i počet účastí 
         na kurzech neevidovaných touto databází (pole 'MS mimo' na evidenční kartě).
         </i>";
-      break;
-    case 'skladba_ds':
+      break;}
+    case 'skladba_ds':{
       $od= $par->od;
       $do= $par->do ?: date('Y');
       $po= $par->po ?: 10;
@@ -1920,8 +1920,8 @@ function chart_akce($par) { debug($par,'chart_akce','','T');
             takže má smysl uvést horní hranici z budoucnosti
           </ul>
         <br>Martin Šmídek, 2026";
-      break;
-    case 'skladba':
+      break;}
+    case 'skladba':{
       $chart->title= 'Skladba účastníků letního kurzu';
       $od= $par->od;
       $do= $par->do ?: date('Y');
@@ -1963,9 +1963,50 @@ function chart_akce($par) { debug($par,'chart_akce','','T');
           $chart->plotOptions->column->stacking= 'percent';
         }
       }
-      break;
+      break;}
+    case 'skladba_i':{
+      $chart->title= 'Skladba účastníků letního kurzu & MROP';
+      $od= $par->od;
+      $do= $par->do ?: date('Y');
+      $dot_par= (object)array('zdroj'=>'akce','par1'=>'rok','step_man'=>1,'skladba'=>1,'org'=>$org);
+      //           VPS       novi
+      $kurz= array(array(),array(),array());
+      $roky= array();
+      for ($rok= $od; $rok<=$do; $rok++) {
+        // zjistíme, jestli v daném roce by LK
+        $lk= select('COUNT(*)','akce',"access&$org AND druh=1 AND zruseno=0 AND YEAR(datum_od)=$rok");
+        if (!$lk) continue;
+        $roky[]= $rok;
+        // žena=0, muž iniciován: dříve=1 letos=2 později=3 nikdy=4
+        $x= dot_prehled($rok,$dot_par);
+        $kurz_x= $x->know->man_i ?: array(0,0,0); 
+        // debug($kurz_x,'kurz_x');
+        for ($x= 0; $x<=4; $x++) {
+          $kurz[$x][$rok]= isset($kurz_x[$x]) ? $kurz_x[$x] : 0;
+        }
+        $kurz_y= ['ženy','iniciace před MS','iniciace v roce MS','iniciace později','iniciace ještě ne']; 
+      }
+      $color= array('red','navy','green','grey','lightgrey');
+      for ($x= 0; $x<=4; $x++) {
+        $data= implode(',',$kurz[$x]);
+        $serie= (object)array('name'=>$kurz_y[$x],'data'=>$data,'color'=>$color[$x]);
+        // debug($serie,'serie');
+        $chart->series[$x]= $serie;
+      }
+      $chart->yAxis= (object)array('title'=>(object)array('text'=>'účast na kurzu jako'),
+          'tickInterval'=>10,'min'=>0); // 'categories'=>$kurz_y);
+      $chart->xAxis= (object)array('categories'=>$roky,
+          'title'=>(object)array('text'=>'rok kurzu '));
+      if (isset($chart->plotOptions->column->stacking)){
+        $chart->tooltip= (object)array(
+          'pointFormat'=>"<span>{series.name}</span>: <b>{point.y}</b> ({point.percentage:.0f}%)<br/>");
+        if ($chart->plotOptions->column->stacking=='value' && $par->prc) {
+          $chart->plotOptions->column->stacking= 'percent';
+        }
+      }
+      break;}
     // --------------------------------------------------------------- specifické pro EROP
-    case 'erop':
+    case 'erop':{
       $chart->title= 'odhad počtu iniciovaných pozvatelných na EROP';
       // převzetí parametrů a inicializace
       $od= $par->od;
@@ -2102,8 +2143,8 @@ function chart_akce($par) { debug($par,'chart_akce','','T');
         }
         $chart->chart= 'bar';
       }
-      break;
-    case 'vek_abs_nemrop': // věk nyní - neiniciovaní účastníci jiných akcí
+      break;}
+    case 'vek_abs_nemrop': { // věk nyní - neiniciovaní účastníci jiných akcí
       $now= date('Y-m-d');
       $k_datu= "'$now'";
       $mrop_k= sql_date1($now);
@@ -2180,9 +2221,9 @@ function chart_akce($par) { debug($par,'chart_akce','','T');
           $chart->plotOptions->column->stacking= 'percent';
         }
       }
-      break;
+      break;}
     // --------------------------------------------------------------- specifické pro MROP
-    case 'vek_rnd': // modelování věkové struktury - po 5 letech
+    case 'vek_rnd': { // modelování věkové struktury - po 5 letech
       $po= $par->po ?: 10;
       $od= $par->od ?: 2004;
       $do= $par->do ?: $letos;
@@ -2243,15 +2284,15 @@ function chart_akce($par) { debug($par,'chart_akce','','T');
           $chart->plotOptions->column->stacking= 'percent';
         }
       }
-      break;
-    case 'vek_rel': // věk v době iniciace
+      break;}
+    case 'vek_rel': { // věk v době iniciace
       $mrop_vek= "CONCAT(iniciace,'-09-25')";
       $mrop_joins= "
         JOIN spolu USING (id_osoba) 
         JOIN pobyt USING (id_pobyt)
         JOIN akce ON id_akce=id_duakce AND YEAR(datum_od)=iniciace AND mrop=1";
-      $mrop_k= "datu iniciace";
-    case 'vek_abs': // věk nyní
+      $mrop_k= "datu iniciace";}
+    case 'vek_abs': { // věk nyní
       if (!$mrop_joins) {
         $now= date('Y-m-d');
         $mrop_vek= "'$now'";
@@ -2330,8 +2371,8 @@ function chart_akce($par) { debug($par,'chart_akce','','T');
           $chart->plotOptions->column->stacking= 'percent';
         }
       }
-      break;
-    case 'vek_fir': // věk nyní
+      break;}
+    case 'vek_fir': {// věk nyní
       $mrop_vek= "CONCAT(firming,'-09-25')";
       $mrop_joins= "
         JOIN spolu USING (id_osoba) 
@@ -2410,9 +2451,9 @@ function chart_akce($par) { debug($par,'chart_akce','','T');
           $chart->plotOptions->column->stacking= 'percent';
         }
       }
-      break;
-    case 'pred_mrop':
-    case 'po_mrop':
+      break;}
+    case 'pred_mrop':{}
+    case 'po_mrop':{
       $chart->title= $par->type=='pred_mrop'
           ? 'účastníci MROP s vyznačením absolventů MS (případně jiných akcí) před MROP'
           : 'účastníci MROP s vyznačením pokračujících na MS (případně jiných akcí) po MROP';
@@ -2494,8 +2535,8 @@ function chart_akce($par) { debug($par,'chart_akce','','T');
         }
         $chart->chart= 'bar';
       }
-      break;
-    case 'ys_fa':
+      break;}
+    case 'ys_fa':{
       $chart->title= 'účastníci MROP s vyznačením účastí na akcích YS/FA před MROP';
       $od= $par->od;
       $do= $par->do ?: date('Y');
@@ -2547,7 +2588,8 @@ function chart_akce($par) { debug($par,'chart_akce','','T');
         $chart->chart= 'bar';
       }
       break;
-    case 'y_x pred':
+    }
+    case 'y_x pred':{
       $chart->title= 'účastníci MROP s vyznačením účastí na MS akcích YMCA/CPR+ŠM před MROP';
       $od= $par->od;
       $do= $par->do ?: date('Y');
@@ -2603,8 +2645,8 @@ function chart_akce($par) { debug($par,'chart_akce','','T');
         }
         $chart->chart= 'bar';
       }
-      break;
-    case 'y_x po':
+      break;}
+    case 'y_x po':{
       $chart->title= 'účastníci MROP s vyznačením účastí na MS akcích YMCA/CPR+ŠM po MROP';
       $od= $par->od;
       $do= $par->do ?: date('Y');
@@ -2660,9 +2702,9 @@ function chart_akce($par) { debug($par,'chart_akce','','T');
         }
         $chart->chart= 'bar';
       }
-      break;
-    case 'hist_vzd': // --------------------------------------------------- vzdělání
-    case 'hist_vir': // --------------------------------------------------- církev
+      break;}
+    case 'hist_vzd': {}// --------------------------------------------------- vzdělání
+    case 'hist_vir': {// --------------------------------------------------- církev
       $akce= $par->akce=='FIRM' ? 'firmingu' : $par->akce;
       $type= $par->type;
       $chart->title= "tuzemští účastníci $akce a jejich ";
@@ -2736,8 +2778,8 @@ function chart_akce($par) { debug($par,'chart_akce','','T');
         }
         $chart->chart= 'bar';
       }
-      break;
-    case 'hist_vek': // --------------------------------------------------- věk MROP/EROP
+      break;}
+    case 'hist_vek': {// --------------------------------------------------- věk MROP/EROP
       $akce= $par->akce=='FIRM' ? 'firmingu' : $par->akce;
       $chart->title= "tuzemští účastníci $akce a jejich věk";
       $od= $par->od;
@@ -2824,7 +2866,7 @@ function chart_akce($par) { debug($par,'chart_akce','','T');
         }
         $chart->chart= 'bar';
       }
-      break;
+      break;}
   }
   $y->chart= $chart;
 //  debug($y);
