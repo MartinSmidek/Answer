@@ -30,7 +30,7 @@ function dot_prehled ($rok_or_akce,$par,$title='',$vypis='',$export=0,$hnizdo=0)
     $cond= "p.id_akce=$rok_or_akce";
     $rok= -1; // je pouze v kombinaci s zdroj=akce
   }
-  $no= $n_mn= $n_mo= $n_m= $n_z= 0;
+  $no= $n_mn= $n_mo= $n_m= $n_z= $n_i= 0;
   // struktura kurzu 0-VPS, 1-odpočívající VPS, 4-poprvé, 3-podruhé, 2-vícekrát
   $kurz_y= array("$VPS","odpoč.$VPS",'vicekrát','podruhé','noví');
   $kurz_x= array(0,0,0,0,0);
@@ -42,6 +42,7 @@ function dot_prehled ($rok_or_akce,$par,$title='',$vypis='',$export=0,$hnizdo=0)
   $man_x= array(31,21,11,6,0,-1); // -1 je kvůli neudané, tedy nulové, délce manželství
   $man_y= array('31..','21-30','11-20','6-10','0-5','?');
   $man_s= $man_n= $man_o= array(0,0,0,0,0,0);
+  $man_i= array(0,0,0,0,0); // počty: 0=ženy, // žena=0, muž iniciován: dříve=1 letos=2 později=3 nikdy=4
   // další
   $kurz= $man_vek= array();
   $step='default';
@@ -65,7 +66,7 @@ function dot_prehled ($rok_or_akce,$par,$title='',$vypis='',$export=0,$hnizdo=0)
 //  debug($man_x,"dělení pro step=$step");
 //  debug($man_y,"dělení pro step=$step");
   switch ($par->zdroj) {
-  case 'akce':
+  case 'akce': {
     $th_color= '';
     $AND_hnizdo= $hnizdo ? "AND p.hnizdo=$hnizdo" : ''; 
     $nadpis= "<h3>Skutečnost (podle údajů v Answeru)</h3>";
@@ -76,7 +77,9 @@ function dot_prehled ($rok_or_akce,$par,$title='',$vypis='',$export=0,$hnizdo=0)
         IF(r.datsvatba,IF(MONTH(r.datsvatba),DATEDIFF(a.datum_od,r.datsvatba)/365.2425,YEAR(a.datum_od)-YEAR(r.datsvatba)),
           IF(r.svatba,YEAR(a.datum_od)-svatba,0)) AS _vek_m,
         ROUND(IF(MONTH(o.narozeni),DATEDIFF(a.datum_od,o.narozeni)/365.2425,YEAR(a.datum_od)-YEAR(o.narozeni)),1) AS _vek,
-        sex,id_osoba,i0_rodina,IF(funkce IN (1,2),1,0),r.r_ms,t.role
+        sex,id_osoba,i0_rodina,IF(funkce IN (1,2),1,0),r.r_ms,t.role,
+        -- IF(o.iniciace!=0 AND o.iniciace<YEAR(a.datum_od),1,0) AS _iniciace
+        o.iniciace
       FROM pobyt AS p
       JOIN akce AS a ON id_akce=id_duakce
       JOIN spolu AS s USING (id_pobyt)
@@ -89,7 +92,7 @@ function dot_prehled ($rok_or_akce,$par,$title='',$vypis='',$export=0,$hnizdo=0)
       GROUP BY id_osoba 
       ORDER BY t.role -- důležité pro rozbor
       ");
-    while ( $rp && (list($man,$vek,$sex,$ido,$idr,$vps,$r_ms,$role)= pdo_fetch_array($rp)) ) {
+    while ( $rp && (list($man,$vek,$sex,$ido,$idr,$vps,$r_ms,$role,$iniciovan)= pdo_fetch_array($rp)) ) {
       $no++;
       // minulé účasti - ale ne jako děti účastnické rodiny
       $ucasti= select(
@@ -131,8 +134,8 @@ function dot_prehled ($rok_or_akce,$par,$title='',$vypis='',$export=0,$hnizdo=0)
           break;
         }
       }
-      // věk manželů při vstupu do manželství - jen pro nváčky
-//      if ($ucasti==0) {
+      // věk manželů při vstupu do manželství - jen pro nováčky
+    //  if ($ucasti==0) {
       if ($vek-$man>17)
         $man_vek[$idr]= isset($man_vek[$idr]) ? ($man_vek[$idr] + $vek - $man)/2 : $vek - $man;
       else
@@ -147,15 +150,20 @@ function dot_prehled ($rok_or_akce,$par,$title='',$vypis='',$export=0,$hnizdo=0)
             "funkce IN (1,2) AND a.druh=1 AND a.spec=0 AND a.zruseno=0 AND i0_rodina=$idr
             GROUP BY i0_rodina");
         $odpociva= $vps_od && $vps_od<$rok ? 1 : 0;
-//        if ( $odpociva) display("$idr: $vps_od");
-//        // struktura kurzu 1-VPS, 0-nevps, 2-poprvé, 3-podruhé, 4-vícekrát
-//        $kurz[$vps ? 0 : ($odpociva ? 1 : ($ucasti==0 ? 2 : ($ucasti==1 ? 3 : 4)))]++;
-        // struktura kurzu 1-VPS, 0-nevps, 4-poprvé, 3-podruhé, 2-vícekrát
+      //  if ( $odpociva) display("$idr: $vps_od");
+      //  // struktura kurzu 1-VPS, 0-nevps, 2-poprvé, 3-podruhé, 4-vícekrát
+      //  $kurz[$vps ? 0 : ($odpociva ? 1 : ($ucasti==0 ? 2 : ($ucasti==1 ? 3 : 4)))]++;
+      //   struktura kurzu 1-VPS, 0-nevps, 4-poprvé, 3-podruhé, 2-vícekrát
         $kurz[$vps ? 0 : ($odpociva ? 1 : ($ucasti==0 ? 4 : ($ucasti==1 ? 3 : 2)))]++;
       }
+      // počet iniciovaných mužů -- dává smysl jen pro $par->par1=='rok'
+      if ($par->par1=='rok') {
+        // žena:0 iniciován dříve:1 iniciován letos:2 iniciován později:3 neiniciován:4
+        $man_i[$sex==2 ? 0 : ($iniciovan>$rok ? 3 : ($iniciovan==$rok ? 2 : ($iniciovan==0 ? 4 : 1)))]++;
+      }
     }
-    break;
-  case 'dotaz':
+    break;}
+  case 'dotaz':{
     $th_color= " style='background:#fb6'";
     $nadpis= "<h3>Podle odevzdaných dotazníků</h3>";
     $rp= pdo_qry("
@@ -198,15 +206,16 @@ function dot_prehled ($rok_or_akce,$par,$title='',$vypis='',$export=0,$hnizdo=0)
     if ( !$no ) {
       $tab= "<h3>Dotazník pro rok $rok není dostupný</h3>";
     }
-    break;
+    break;}
   }
-//                                              debug($man_vek,"vstup do manželství");
-//                                              debug($kurz,"struktura kurzu");
-//                                              debug($man_s,"manželství");
-//                                              debug($man_o,"manželství O");
-//                                              debug($man_n,"manželství N");
-//                                              debug($vek_m,"věk muže $n_m");
-//                                              debug($vek_z,"věk ženy $n_z");
+                                            //  debug($man_vek,"vstup do manželství");
+                                            //  debug($kurz,"struktura kurzu");
+                                            //  debug($man_s,"manželství");
+                                            //  debug($man_o,"manželství O");
+                                            //  debug($man_n,"manželství N");
+                                            //  debug($vek_m,"věk muže $n_m");
+                                            //  debug($vek_z,"věk ženy $n_z");
+                                            //  debug($man_i,"iniciace muže $n_i");
   // tabulka trvání manželství
   if ($no) {
     $subtab= isset($par->know) ? "(zeleně je % odevzdaných v kategorii)" : ' ';
@@ -354,7 +363,7 @@ function dot_prehled ($rok_or_akce,$par,$title='',$vypis='',$export=0,$hnizdo=0)
   $y->know= (object)array(
       'muz'=>$vek_m,'zena'=>$vek_z,
       'muz_c'=>$n_m,'zena_c'=>$n_z,
-      'man_y'=>$man_y,'man_o'=>$man_o,
+      'man_y'=>$man_y,'man_o'=>$man_o, 'man_i'=>$man_i,
       'man_n'=>$man_n,'man_s'=>$man_s,
       'man_n_c'=>$n_mn,'man_s_c'=>$n_mo,
       'kurz_y'=>$kurz_y,'kurz_x'=>$kurz,

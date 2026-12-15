@@ -30,8 +30,8 @@ menu m {type:'left', format:'f+'
   menu s {title:'Infografika LK MS',type:'group'
     item  {title:"[fa-bar-chart] Skladba účastníků kurzu", par:{type:'skladba',pro:'ms', tag:'o|d',
         chart:{chart:'column',plotOptions:{column:{stacking:'value'}}}}}
-    item  {title:"[fa-bar-chart] ... v %", par:{type:'skladba',pro:'ms', tag:'o|d',
-        chart:{chart:'column',plotOptions:{column:{stacking:'percent'}}}}}
+    item  {title:"[fa-bar-chart] Účastníci kurzu & MROP", par:{type:'skladba_i',pro:'ms', tag:'o|d',
+        chart:{chart:'column',plotOptions:{column:{stacking:'value'}}}}}
     item  {title:"[fa-bar-chart] Délka manželství nováčků", par:{type:'novacci',pro:'ms', tag:'o|d',
         chart:{chart:'column',plotOptions:{column:{stacking:'value'}}}}}
     item skup {title:"[fa-line-chart] Velikost a počet skupinek", par:{type:'skupinky',pro:'ms', tag:'o|d'}}
