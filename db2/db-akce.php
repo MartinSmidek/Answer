@@ -1021,7 +1021,7 @@ function akce2_change_cenik($faze,$id_akce,$id_akce_vzor) {  trace();
 end:
   return $msg;
 }
-# ------------------------------------------------------------------------------- akce2 tabulka
+# ------------------------------------------------------------------------------- akce2 hnizda
 # generování tabulky účastníků $akce typu LK
 function akce2_hnizda($akce,$par=null,$title='',$vypis='',$export=false) { trace();
   global $VPS; //, $tisk_hnizdo;
