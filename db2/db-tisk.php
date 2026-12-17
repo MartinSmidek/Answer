@@ -372,6 +372,7 @@ function akce2_tabulka_mrop($akce,$par,$title,$vypis,$export=false) { debug($par
   $tit= $par->tit;
   $fld= $par->fld;
   $cnd= $par->cnd;
+  $save= $par->fce=='save' ?? false;
   $grp= isset($par->grp) ? $par->grp : '';
   $ord= isset($par->ord) ? $par->ord : '';
   $n= 0;
@@ -379,13 +380,22 @@ function akce2_tabulka_mrop($akce,$par,$title,$vypis,$export=false) { debug($par
   $tits= explode(',',$tit);
   $flds= explode(',',$fld);
   $clmn= array();
+  // pro fce=save se bude hledat soubor odpovídající přihlášce a kopírovat ho do cílového umístění mrop_rok
+  if ($save) {
+    global $ezer_root;
+    // zjisti rok akce
+    list($rok,$mrop)= select("YEAR(datum_od),mrop FROM akce WHERE id_duakce=$akce");
+    if (!$mrop) return (object) array('html'=>"<p>Chyba: sestavu lze použít pouze pro MROP</p>");
+    $mrop_dir= "../files/$ezer_root/mrop_$rok/";
+    if (!is_dir($mrop_dir)) mkdir($mrop_dir, 0777, true);
+  }
   // pokud je grp sdruž podle chatek
   $GROUP= $grp ? "GROUP BY $grp" : 'GROUP BY id_pobyt';
   $GROUP_CONCAT= $grp ? "GROUP_CONCAT(CONCAT(prijmeni,' ',jmeno) ORDER BY prijmeni) AS jmena," : '';
   // data akce
   $qry=  "
     SELECT $GROUP_CONCAT       
-      CONCAT(prijmeni,' ',jmeno) AS pr_jm,jmeno,prijmeni,
+      CONCAT(prijmeni,' ',jmeno) AS pr_jm,jmeno,prijmeni,id_pobyt,
       skupina,pokoj,IFNULL(SUM(u_castka),0) AS platba,
       p.poznamka,p.pracovni,o.email,
        IFNULL(SUBSTR((SELECT MIN(CONCAT(role,spz))
@@ -404,6 +414,21 @@ function akce2_tabulka_mrop($akce,$par,$title,$vypis,$export=false) { debug($par
     $clmn[$n]= array();
     foreach($flds as $f) {
       $clmn[$n][$f]= $x->$f;
+    }
+    // požadavek na vydělení přihlášek parametrem fce:save
+    if ($save) {
+      global $ezer_root;
+      // zkusíme najít soubor odpovídající přihlášce - ../files/$ezer_root/pobyt/*.TYP_$x->id_pobyt
+      // kde TYP je typ souboru (např. pdf) a $x->id_pobyt je ID přihlášky
+      $file_pattern= "../files/$ezer_root/pobyt/*.*_$x->id_pobyt";
+      $files= glob($file_pattern);
+      if ($files && file_exists($files[0])) {
+        $clmn[$n]['_file_']= 'ok';
+        // zkopírujeme soubor do cílového umístění mrop_rok - na konec přidáme .TYP
+        $typ_souboru= preg_match('/\.([^.]+)_'.preg_quote($x->id_pobyt,'/').'$/', $files[0], $m) ? $m[1] : 'pdf';
+        $target_file= $mrop_dir . basename($files[0]) . '.' . $typ_souboru;
+        copy($files[0], $target_file);
+      }
     }
   }
 //                                         debug($clmn,"sestava pro $akce,$typ,$fld,$cnd");
