@@ -2005,6 +2005,48 @@ function chart_akce($par) { debug($par,'chart_akce','','T');
         }
       }
       break;}
+    // --------------------------------------------------------------- obecné pro výběr akcí
+    case 'skladba_a':{
+      $chart->title= 'Skladba účastníků vybraných akcí & MROP';
+      $od= $par->od;
+      $do= $par->do ?: date('Y');
+      $dot_par= (object)array('zdroj'=>'akce','par1'=>'rok','step_man'=>1,'skladba'=>1,'org'=>$org);
+      //           VPS       novi
+      $kurz= array(array(),array(),array());
+      $roky= array();
+      for ($rok= $od; $rok<=$do; $rok++) {
+        // zjistíme, jestli v daném roce by LK
+        $lk= select('COUNT(*)','akce',"access&$org AND druh=1 AND zruseno=0 AND YEAR(datum_od)=$rok");
+        if (!$lk) continue;
+        $roky[]= $rok;
+        // žena=0, muž iniciován: dříve=1 letos=2 později=3 nikdy=4
+        $x= dot_prehled($rok,$dot_par);
+        $kurz_x= $x->know->man_i ?: array(0,0,0); 
+        // debug($kurz_x,'kurz_x');
+        for ($x= 0; $x<=4; $x++) {
+          $kurz[$x][$rok]= isset($kurz_x[$x]) ? $kurz_x[$x] : 0;
+        }
+        $kurz_y= ['ženy','iniciace před MS','iniciace v roce MS','iniciace později','iniciace ještě ne']; 
+      }
+      $color= array('red','navy','green','grey','lightgrey');
+      for ($x= 0; $x<=4; $x++) {
+        $data= implode(',',$kurz[$x]);
+        $serie= (object)array('name'=>$kurz_y[$x],'data'=>$data,'color'=>$color[$x]);
+        // debug($serie,'serie');
+        $chart->series[$x]= $serie;
+      }
+      $chart->yAxis= (object)array('title'=>(object)array('text'=>'účast na kurzu jako'),
+          'tickInterval'=>10,'min'=>0); // 'categories'=>$kurz_y);
+      $chart->xAxis= (object)array('categories'=>$roky,
+          'title'=>(object)array('text'=>'rok kurzu '));
+      if (isset($chart->plotOptions->column->stacking)){
+        $chart->tooltip= (object)array(
+          'pointFormat'=>"<span>{series.name}</span>: <b>{point.y}</b> ({point.percentage:.0f}%)<br/>");
+        if ($chart->plotOptions->column->stacking=='value' && $par->prc) {
+          $chart->plotOptions->column->stacking= 'percent';
+        }
+      }
+      break;}
     // --------------------------------------------------------------- specifické pro EROP
     case 'erop':{
       $chart->title= 'odhad počtu iniciovaných pozvatelných na EROP';

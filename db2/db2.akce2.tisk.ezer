@@ -465,6 +465,9 @@ menu m {type:'left', //active:*
                                         ,ord:"prijmeni,jmeno"
                                         ,tit:'jméno:25, skupina:8, chata:8, převodem:10, hotově:10, poznámka:40,spz:8'
                                         ,fld:'pr_jm,skupina,pokoj,platba,filler,poznamka,spz'}}
+    item {title:'... save přihlášky'                                                               skill:'m'
+                                        ,par:{typ:'mrop',cnd:"funkce=0",ord:"1",fce:"save"
+                                        ,tit:'id_pobyt,prihlaska',fld:'id_pobyt,_file_'}}
     item {title:'příjem včetně PPS'
                                         ,par:{typ:'mrop',exp:'Excel2'
                                         ,cnd:"funkce IN (0,1)"
@@ -713,6 +716,9 @@ menu m {type:'left', //active:*
                                         ,par:{typ:'p',exp:'Excel2',cnd:"p.sleva_zada=1 "
                                         ,tit:'příjmení:15,jména:12,obec:25,sleva:5,důvod slevy:50,poznámka k akci:50,^'
                                         ,fld:'prijmeni,jmena,obec,sleva,sleva_duvod,poznamka,^id_pobyt'}}
+    item p {title:'Přehled přihlášených'                                                     skill:'y;f;c'
+                                        ,par:{typ:'nut2', exp:'Excel2'
+                                        }}
     item h {title:'Příprava hnízd'                                                           skill:'y;f;c'
                                         ,par:{typ:'nut' //,exp:'Excel2'
 //                                        ,cnd:"p.funkce NOT IN (99)"
