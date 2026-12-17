@@ -713,6 +713,9 @@ menu m {type:'left', //active:*
                                         ,par:{typ:'p',exp:'Excel2',cnd:"p.sleva_zada=1 "
                                         ,tit:'příjmení:15,jména:12,obec:25,sleva:5,důvod slevy:50,poznámka k akci:50,^'
                                         ,fld:'prijmeni,jmena,obec,sleva,sleva_duvod,poznamka,^id_pobyt'}}
+    item p {title:'Přehled přihlášených'                                                     skill:'y;f;c'
+                                        ,par:{typ:'nut2', exp:'Excel2'
+                                        }}
     item h {title:'Příprava hnízd'                                                           skill:'y;f;c'
                                         ,par:{typ:'nut' //,exp:'Excel2'
 //                                        ,cnd:"p.funkce NOT IN (99)"

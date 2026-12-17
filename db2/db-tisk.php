@@ -79,9 +79,10 @@ function tisk2_sestava($akce,$par,$title,$vypis,$export=false,$hnizdo=0) { debug
      : ( $par->typ=='pok'  ? akce2_pokoje($akce,$par,$title,$vypis,$export,$hnizdo) 
      : ( $par->typ=='pri'  ? akce2_prihlasky($akce,$par,$title,$vypis,$export,$hnizdo) 
      : ( $par->typ=='nut'  ? akce2_hnizda($akce,$par,$title,$vypis,$export)         
+     : ( $par->typ=='nut2' ? akce2_prehled($akce,$par,$title,$vypis,$export)         
      : (object)array('html'=>"<i>Tato sestava zatím není převedena do nové verze systému,
           <a href='mailto:martin@smidek.eu'>upozorněte mě</a>, že ji už potřebujete</i>")
-     ))))))))))))))))))))))))))))))));
+     )))))))))))))))))))))))))))))))));
 }
 # ------------------------------------------------------------------------------- akce2 tabulka
 # generování tabulky účastníků $akce typu LK pro přípravu hnízd
@@ -1806,6 +1807,79 @@ function tisk2_table($tits,$flds,$clmn,$export=false,$prolog='') {  trace();
     $ret->html= "$prolog<div class='stat'><table class='stat'><tr>$ths</tr>$tab</table></div><br>";
   }
   return $ret;
+}
+# ------------------------------------------------------------------------------- akce2 prehled
+# generování tabulky účastníků $akce typu LK podle typu účasti a pořadí při registraci
+# (nováčci, druháci, víceročáci, VPS aktivní, VPS odpočivající)
+function akce2_prehled($akce,$par=null,$title='',$vypis='',$export=false) { trace();
+  // definice sloupců výsledné tabulky
+  $tits= explode(',',"nováčci, druháci, víceročáci, VPS aktivní, VPS odpočivající");
+  $flds= explode(',',"0,1,2,3,4");
+  // rozdělení účastníků podle typu účasti
+  $pary= array(0=>array(),1=>array(),2=>array(),3=>array(),4=>array()); // typ účasti => název rodiny, průměrný věk
+  $res= pdo_qry("SELECT
+            p.funkce, r.nazev as nazev, r.r_umi,
+            GROUP_CONCAT(DISTINCT IF(t.role='a',o.jmeno,'')    SEPARATOR '') as jmeno_m,
+            GROUP_CONCAT(DISTINCT IF(t.role='a',TIMESTAMPDIFF(YEAR,o.narozeni,a.datum_od),'')    SEPARATOR '') as vek_m,
+            GROUP_CONCAT(DISTINCT IF(t.role='b',o.jmeno,'')    SEPARATOR '') as jmeno_z,
+            GROUP_CONCAT(DISTINCT IF(t.role='b',TIMESTAMPDIFF(YEAR,o.narozeni,a.datum_od),'')    SEPARATOR '') as vek_z,
+            ( SELECT COUNT(DISTINCT cp.id_pobyt)+r_ms FROM pobyt AS cp
+              JOIN akce AS ca ON ca.id_duakce=cp.id_akce
+              JOIN spolu AS cs USING (id_pobyt) 
+              WHERE ca.druh=1 AND cp.i0_rodina=r.id_rodina AND ca.datum_od<a.datum_od
+            ) AS _ucasti, w.save
+          FROM pobyt AS p
+          JOIN akce AS a ON id_akce=id_duakce
+          JOIN spolu AS s USING (id_pobyt)
+          JOIN osoba AS o USING (id_osoba)
+          LEFT JOIN tvori AS t USING (id_osoba)
+          LEFT JOIN rodina AS r USING (id_rodina)
+          LEFT JOIN prihlaska AS w USING (id_pobyt)
+          WHERE p.id_akce=$akce AND r.id_rodina=p.i0_rodina AND p.funkce IN (0,1)
+            -- AND r.nazev LIKE 'Kv%'
+          GROUP BY id_pobyt 
+          ORDER BY w.save");
+  $n= 0;
+  while ( $res && (list($funkce,$nazev,$umi,$jmeno_m,$vek_m,$jmeno_z,$vek_z,$ucasti,$save)= pdo_fetch_row($res)) ) {
+    $n++;
+    $umi_vps= in_array(1,explode(',', $umi));
+    if ($umi_vps) {
+      $typ= $funkce==1 ? 3 : 4;
+    }
+    else {
+      $typ= $ucasti==0 ? 0 : ($ucasti== 1 ? 1 : 2);
+    }
+    $pary[$typ][]= [$nazev,$jmeno_m,$jmeno_z,round(($vek_m+$vek_z)/2),$save];
+  }
+  // pokud se vyskytuje více párů se stejným názvem rodiny, budou k názvu přidána první písmena jména muže a ženy
+  $pocet= [];
+  foreach ($pary as $typ_pary) {
+    foreach ($typ_pary as $par) {
+      $pocet[$par[0]]= ($pocet[$par[0]] ?? 0) + 1;
+    }
+  }
+  foreach ($pary as $typ=>$typ_pary) {
+    foreach ($typ_pary as $i=>$par) {
+      if ($pocet[$par[0]]>1) {
+        $pary[$typ][$i][0]= $par[0].' '.mb_substr($par[1],0,1).'+'.mb_substr($par[2],0,1);
+      }
+    }
+  }
+  debug($pary,"pary");
+  // úprava $pary do $clmn
+  // sloupce se doplní prázdným řetězcem na stejnou výšku, hodnotou je název (průměrný věk)
+  $vyska= max(array_map('count',$pary));
+  $clmn= [];
+  for ($i= 0; $i<$vyska; $i++) {
+    foreach (array_keys($pary) as $typ) {
+      $par= $pary[$typ][$i] ?? null;
+      $clmn[$i][$typ]= $par ? "{$par[0]} ({$par[3]})" : '';
+    }
+  }
+  $res= tisk2_table($tits,$flds,$clmn,$export);
+  $res->html= "Každý sloupec je seřazený podle pořadí přihlášení. V závorce je průměrný věk manželů.  
+  <br>Pokud se vyskytuje více párů se stejným názvem rodiny, jsou k názvu přidána první písmena jména muže a ženy. <br><br>".$res->html;
+  return $res;
 }
 # ----------------------------------------------------------------------------- akce2 jednou_dvakrat
 # generování seznamu jedno- a dvou-ročáků spolu s mailem na VPS
