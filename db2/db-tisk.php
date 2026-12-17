@@ -384,9 +384,8 @@ function akce2_tabulka_mrop($akce,$par,$title,$vypis,$export=false) { debug($par
   if ($save) {
     global $ezer_root;
     // zjisti rok akce
-    $qry_rok= "SELECT YEAR(datum_od) AS rok FROM akce WHERE id_duakce=$akce";
-    $res_rok= pdo_qry($qry_rok);
-    $rok= ($res_rok && ($r= pdo_fetch_object($res_rok))) ? $r->rok : date('Y');
+    list($rok,$mrop)= select("YEAR(datum_od),mrop FROM akce WHERE id_duakce=$akce");
+    if (!$mrop) return (object) array('html'=>"<p>Chyba: sestavu lze použít pouze pro MROP</p>");
     $mrop_dir= "../files/$ezer_root/mrop_$rok/";
     if (!is_dir($mrop_dir)) mkdir($mrop_dir, 0777, true);
   }
@@ -419,13 +418,15 @@ function akce2_tabulka_mrop($akce,$par,$title,$vypis,$export=false) { debug($par
     // požadavek na vydělení přihlášek parametrem fce:save
     if ($save) {
       global $ezer_root;
-      // zkusíme najít soubor odpovídající přihlášce - ../files/$ezer_root/pobyt/*.pdf_$x->id_pobyt
-      $file_pattern= "../files/$ezer_root/pobyt/*.pdf_$x->id_pobyt";
+      // zkusíme najít soubor odpovídající přihlášce - ../files/$ezer_root/pobyt/*.TYP_$x->id_pobyt
+      // kde TYP je typ souboru (např. pdf) a $x->id_pobyt je ID přihlášky
+      $file_pattern= "../files/$ezer_root/pobyt/*.*_$x->id_pobyt";
       $files= glob($file_pattern);
       if ($files && file_exists($files[0])) {
         $clmn[$n]['_file_']= 'ok';
-        // zkopírujeme soubor do cílového umístění mrop_rok - na konec přidáme .pdf
-        $target_file= $mrop_dir . basename($files[0]) . '.pdf';
+        // zkopírujeme soubor do cílového umístění mrop_rok - na konec přidáme .TYP
+        $typ_souboru= preg_match('/\.([^.]+)_'.preg_quote($x->id_pobyt,'/').'$/', $files[0], $m) ? $m[1] : 'pdf';
+        $target_file= $mrop_dir . basename($files[0]) . '.' . $typ_souboru;
         copy($files[0], $target_file);
       }
     }
