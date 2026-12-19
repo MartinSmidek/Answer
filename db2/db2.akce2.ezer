@@ -345,6 +345,7 @@ table akce { key_id:'id_duakce'
   number mrop      // 1 že akce je mužskou iniciací
   number firm      // 1 že akce je mužským firmingem
   number erop      // 1 že akce je EROP
+  number ymrop     // 1 že akce je YMROP
   text nazev
   text misto
   number druh
