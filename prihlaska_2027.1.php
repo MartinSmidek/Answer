@@ -13,6 +13,7 @@
  *  16 - MS50+
  *  32 - ASC
  * 
+ * 2026-12-19 umožnění typu Y pro YMROP (doplňující otázky, žádosti, PDF)
  * 2026-12-08 umožnění typu I pro MROP (doplňující otázky, žádosti, PDF)
  * 2026-11-xx korekce deprecated a příčin warningů pro PHP 8.x 
  * verze 2027.1
@@ -68,7 +69,7 @@ set_error_handler(function ($severity, $message, $file, $line) {
 // ========================================================================== parametrizace aplikace
   $akce_default= [ // položky které aplikace umí
   // základní typ přihlášky
-    'p_typ'         =>  0, // M|O|R|J|E|I ... letní kurz | obnova | rodinný | jednotlivci | EROP starší | MROP 
+    'p_typ'         =>  0, // M|O|R|J|E|I|Y ... letní kurz | obnova | rodinný | jednotlivci | EROP starší | MROP | YMROP 
     'p_pozde'       =>  0, // od teď přihlášené brát jen jako náhradníky
     'p_registrace'  =>  0, // je povoleno registrovat se neznámým emailem
     'p_sleva'       =>  0, // umožnit požádat o slevu
@@ -366,6 +367,13 @@ function polozky() { // --------------------------------------------------------
       'EROP_3' => 
           '<b>V případě, že jsem v odborné péči psychologa nebo psychiatra, prohlašuji, že se akce
           účastním s jeho souhlasem a konzultoval jsem náročnost akce s organizátory.</b>',
+      'YMROP_1' => 
+          '<b>U následujících otázek žádná odpověď není předem správná nebo špatná</b>',
+      'YMROP_2' => 
+          '<b>Vítej znovu na EROPu jako navracející se starší!</b>',
+      'YMROP_3' => 
+          '<b>V případě, že jsem v odborné péči psychologa nebo psychiatra, prohlašuji, že se akce
+          účastním s jeho souhlasem a konzultoval jsem náročnost akce s organizátory.</b>',
     ];
 
   $GLOBALS['DOM_default']= (object)[ // pro start aplikace s prázdným SESSION
@@ -477,8 +485,17 @@ function polozky() { // --------------------------------------------------------
     typ_akce('I') ? [
       'XakceQ'   =>[ 0,'Účastnil jste se již nějakých setkání pro muže?','check_dotaz'],
       'Xakce'    =>['64/2','* napište kterých akcí','area'],
+    ] : [],
+    typ_akce('I') ? [
       'Xmrop_2'  =>['64/4','* Jaké motivy vás vedou k účasti na této akci?','area'],
       'Xmrop_3'  =>['64/4',"* Kde a od koho jste se o tomto rituálu přechodu dozvěděl? (od známých, kteří jím v minulosti prošli, z webu, inzerátu, …)",'area'],
+    ] : [],
+    typ_akce('Y') ? [
+      'Xymrop_1' =>['64/4','* Co tě v tomto období života přitahuje k tomuto přechodovému rituálu?','area'],
+      'Xymrop_2' =>['64/4','* Které části svého dospívání, svého současného já nebo jaké návyky jsi připraven nechat za sebou? Jakým mužem se chceš stát?','area'],
+      'Xymrop_3' =>['64/4',"* Jaká je největší výzva nebo změna, které v současné době čelíš ve svém životě?",'area'],
+      'Xymrop_4' =>['64/4',"* Zúčastnil ses někdy mužských kruhů, retreatů nebo hluboké psychologické či duchovní práce? Pokud ano, upřesni prosím.",'area'],
+      'Xymrop_5' =>['64/4',"* Jak ses o YMROP dozvěděl? Například od iniciovaného muže, přítele, z webových stránek, sociálních sítí…",'area'],
     ] : []
   );
   $r_fld= array_merge(
@@ -531,11 +548,11 @@ function polozky() { // --------------------------------------------------------
       'obec'      =>[20,'* obec/město','','abp'],
       'stat'      =>[ 0,'stát','','abp'],
       ] : [],
-    typ_akce('JI') && ($akce->p_akt_stav??0) ? [
+    typ_akce('JIY') && ($akce->p_akt_stav??0) ? [
       'Xstav'     =>[20,'* rodinný stav','select','ab'],
       'Xdeti'     =>[5,'počet dětí','','ab'],
     ] : [],
-    typ_akce('MI') ? [
+    typ_akce('MIY') ? [
       'vzdelani'  =>[20,'* vzdělání','sub_select','ab'],
       'zamest'    =>[35,'* povolání, obor, ve kterém pracujete/budete pracovat','','ab'],
       'cirkev'    =>[25,'* vztah ke křesťanství/církev','select','ab'],
@@ -860,7 +877,7 @@ function formular(/*$nova=1*/) { trace();
   }
   // specifická část formuláře 
   $form= typ_akce('MO') ? form_MO($new) : (typ_akce('R') ? form_R($new) : (
-      typ_akce('E') ? form_E($new) : (typ_akce('I') ? form_I($new) : form_J($new))));
+      typ_akce('E') ? form_E($new) : (typ_akce('I') ? form_I($new) : (typ_akce('Y') ? form_Y($new) : form_J($new)))));
   // doplnění spodních tlačítek a souhlasu GDPR
   $red_x= 'fa fa-times fa-red';
   $red_h= 'fa fa-hourglass-half fa-red';
@@ -1125,7 +1142,7 @@ function prihlasit() { trace();
   // generování PDF s osobními a citlivými údaji pro Letní kurz
   if (($akce->p_dokument??0)) {
     $to_save= $TEST>1 ? 0 : 1;
-    $msg= typ_akce('M') ? gen_html_M($to_save) : (typ_akce('I') ? gen_html_I($to_save) : gen_html_E($to_save));
+    $msg= typ_akce('M') ? gen_html_M($to_save) : (typ_akce('I') ? gen_html_I($to_save) : (typ_akce('Y') ? gen_html_Y($to_save) : gen_html_E($to_save)));
     if ($TEST) display($msg);
   }
   log_write_changes(); // po zápisu do pobytu
@@ -1628,7 +1645,7 @@ function form_solo($id) { trace(); // -------------------------------- zobrazen�
       . ($akce->p_akt_stav || $akce->p_akt_deti ? '<br>' : '')
       . ($akce->p_akt_stav ? elem_input('o',$id,['Xstav']) : '')
       . ($akce->p_akt_deti ? elem_input('o',$id,['Xdeti']) : '')
-      . (typ_akce('I') ? '<br>'.elem_input('o',$id,['cirkev','<br>','vzdelani','zamest']) : '')
+      . (typ_akce('IY') ? '<br>'.elem_input('o',$id,['cirkev','<br>','vzdelani','zamest']) : '')
       . "</div>";
   return $part;
 } // form osoba
@@ -1902,7 +1919,7 @@ function form_I($new) { trace();
   // -------------------------------------------- poznámky k pobytu
   $pobyt= '';
   
-    $pobyt.= "<p>$TEXT->EROP_1</p>"
+    $pobyt.= "<p>".$TEXT->EROP_1."</p>"
         . elem_input('p',0,['XakceQ']) . elem_input('p',0,['Xakce'],1)
         . elem_input('p',0,['Xmrop_2','Xmrop_3','pracovni']);
 
@@ -1916,6 +1933,41 @@ function form_I($new) { trace();
 __EOF;
   return $form;
 } // form I - základní skeleton pro EROP
+
+function form_Y($new) { trace();
+# pokud je new=1 nastaví se složky na default
+  global $vars, $akce, $TEXT;
+  if ($new) {
+    // části a počáteční nastavení formuláře
+    $vars->form= (object)[
+        'typ'=>$akce->p_typ, // Y
+        'kontrola'=>[], // seznam položek s chybou
+        'pozn'=>1,
+        'souhlas'=>$akce->p_souhlas,
+        'stav'=>$akce->p_akt_stav,
+        'deti'=>$akce->p_akt_deti,
+    ];
+    log_write_changes();  // zapiš počáteční skeleton form
+  }
+  // -------------------------------------------- účastník
+  $osoba= form_solo($vars->ido);
+  // -------------------------------------------- poznámky k pobytu
+  $pobyt= '';
+  
+    $pobyt.= "<p>".$TEXT->YMROP_1."</p>"
+        // . elem_input('p',0,['XakceQ']) . elem_input('p',0,['Xakce'],1)
+        . elem_input('p',0,['Xymrop_1','Xymrop_2','Xymrop_3','Xymrop_4','Xymrop_5','pracovni']);
+
+  // žádost o slevu
+  if ($akce->p_sleva) {
+    $pobyt.= elem_input('p',0,['sleva_zada']) . elem_input('p',0,['sleva_duvod'],1);
+  }
+  $form= <<<__EOF
+    $osoba
+    <div class='rodina'>$pobyt</div>
+__EOF;
+  return $form;
+} // form Y - základní skeleton pro YMROP
 
 // ============================================================================ interakce s klientem
 function hlaska($text,$continue='') { // --------------------------------- hláška
@@ -2870,7 +2922,7 @@ function kompletuj_pobyt_ucastnik($idr,$ido) { // ----- kompletuj jednotlivce a 
     nacti_rodinu($idr);        
   } // rodina existuje - jen klient
   // pokud je typ_akce=J a známe rodinu, vypočítej položky p_akt_stav a p_akt_deti
-  if (typ_akce('JI') && $idr>0 && ($akce->p_akt_stav || $akce->p_akt_deti)) {
+  if (typ_akce('JIY') && $idr>0 && ($akce->p_akt_stav || $akce->p_akt_deti)) {
     db_nacti_cleny_rodiny($idr);
     $deti= 0; $partner= 0; 
     foreach (array_keys($vars->cleni) as $id) {
@@ -3229,7 +3281,7 @@ function db_close_pobyt($fld_plus) { // ----------------------------------------
     if (!isset($p_fld[$f]) || substr($f,0,1)=='X') continue; // položka začínající X nepatří do tabulky
     if (in_array($f,['funkce'])) continue; // dávají se vždy
     if (is_array($vals) && isset($vals[1]) && $vals[1]!=$vals[0]) {
-      if ($f=='pracovni' && (typ_akce('RJEI') || typ_akce('MO',[2]))) $f= 'poznamka';
+      if ($f=='pracovni' && (typ_akce('RJEIY') || typ_akce('MO',[2]))) $f= 'poznamka';
       $chng[]= (object)['fld'=>$f, 'op'=>'i','val'=>$vals[1]];
     }
   } 
@@ -3953,7 +4005,7 @@ function gen_html_I($to_save=0) {
       $html.= "<tr><th>$u[0]</th><$td>$u[1]</td></tr>";
   }
   $html.= "</table>";
-  $html.= "<p>$TEXT->EROP_1</p>";
+  $html.= "<p>".$TEXT->EROP_1."</p>";
   $udaje= [
     ['Účastnil jste se již nějakých setkání pro muže',   $p->XakceQ ? $p->Xakce : '-'],
     ['Jaké motivy vás vedou k účasti na této akci?',     $p->Xmrop_2],
@@ -3970,7 +4022,66 @@ function gen_html_I($to_save=0) {
   $html.= "</table>";
   gen_html_end($html, $to_save);
   return $html;
-} // vytvoření PDF pro MROP
+} // vytvoření PDF pro YMROP
+function gen_html_Y($to_save=0) {
+# vygeneruje textový tvar přihlášky, pro to_save=1 uloží do pobyt to_save=2 uloží do prihlasky
+  global $akce, $vars, $TEXT;
+  $ted= date("j.n.Y H:i:s");
+  $html= '';
+  $html.= "<h3 style=\"text-align:center;\">Údaje z online přihlášky na akci \"$akce->nazev\"</h3>";
+  $html.= "<p style=\"text-align:center;\"><i>vyplněné $ted a doplněné dříve svěřenými osobními údaji</i></p>";
+  $p= gets('p');
+  $m= gets('o',$vars->ido);
+  $udaje= [
+    ['Jméno a příjmení', "$m->jmeno $m->prijmeni"], 
+    ['Adresa',           "$m->ulice, $m->psc $m->obec"], 
+    ['Telefon',           $m->telefon ],
+    ['E-mail',            $m->email], 
+    ['Datum narozeni',    $m->narozeni],
+    $akce->p_obcanky ? ['Č. OP nebo cest. dokladu', $m->obcanka ] : [],
+    $akce->p_akt_stav ? ['Aktuální stav', $m->Xstav ] : [],
+    $akce->p_akt_stav ? ['Počet dětí', $m->Xdeti ] : [],
+    ['Příslušnost k církvi',  $m->cirkev],
+    ['Vzdělání',              $m->vzdelani],
+    ['Povolání, zaměstnání',  $m->zamest],
+  ];
+  $width= $to_save ? 'width:100%;' : '';
+  $html.= "
+    <style>
+      table.prihlaska { $width border-collapse: collapse; }
+      table.prihlaska td { border: 1px solid grey; }
+      table.prihlaska th { text-align:center; }
+    </style>
+    ";
+  $table_attr= "class=\"prihlaska\" cellpadding=\"7\"";
+  $td= "td colspan=\"2\"";
+  $html.= "<table $table_attr>";
+  foreach ($udaje as $u) {
+    if ($u) 
+      $html.= "<tr><th>$u[0]</th><$td>$u[1]</td></tr>";
+  }
+  $html.= "</table>";
+  $html.= "<p>".$TEXT->YMROP_1."</p>";
+  $udaje= [
+    // ['Účastnil jste se již nějakých setkání pro muže',   $p->XakceQ ? $p->Xakce : '-'],
+    ['1. Volání',      $p->Xymrop_1],
+    ['2. Práh',        $p->Xymrop_2],
+    ['3. Realita',     $p->Xymrop_3],
+    ['4. Zkušenost',   $p->Xymrop_4],
+    ['5. Spojení',     $p->Xymrop_5],
+  ];
+  if ($p->pracovni??'') {
+    $udaje[]= ['Vzkaz pro organizátory', $p->pracovni];
+  }
+  $html.= "<table $table_attr>";
+  $td= "td colspan=\"2\"";
+  foreach ($udaje as $u) {
+    $html.= "<tr><th>$u[0]</th><$td>$u[1]</td></tr>";
+  }
+  $html.= "</table>";
+  gen_html_end($html, $to_save);
+  return $html;
+} // vytvoření PDF pro YMROP
 function do_session_restart() { // ---------------------------------------------- do session_restart
   global $AKCE;
   unset($_SESSION[$AKCE]);
