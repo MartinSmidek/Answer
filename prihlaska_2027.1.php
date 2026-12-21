@@ -491,8 +491,8 @@ function polozky() { // --------------------------------------------------------
       'Xmrop_3'  =>['64/4',"* Kde a od koho jste se o tomto rituálu přechodu dozvěděl? (od známých, kteří jím v minulosti prošli, z webu, inzerátu, …)",'area'],
     ] : [],
     typ_akce('Y') ? [
-      'Xymrop_1' =>['64/4','* Co tě v tomto období života přitahuje k tomuto přechodovému rituálu?','area'],
-      'Xymrop_2' =>['64/4','* Které části svého dospívání, svého současného já nebo jaké návyky jsi připraven nechat za sebou? Jakým mužem se chceš stát?','area'],
+      'Xymrop_1' =>['64/4','* Co tě v tomto období života přitahuje k nabízenému přechodovému rituálu?','area'],
+      'Xymrop_2' =>['64/4','* Které části svého dospívání, současného já nebo návyků jsi připraven nechat za sebou? Jakým mužem se chceš stát?','area'],
       'Xymrop_3' =>['64/4',"* Jaká je největší výzva nebo změna, které v současné době čelíš ve svém životě?",'area'],
       'Xymrop_4' =>['64/4',"* Zúčastnil ses někdy mužských kruhů, retreatů nebo hluboké psychologické či duchovní práce? Pokud ano, upřesni prosím.",'area'],
       'Xymrop_5' =>['64/4',"* Jak ses o YMROP dozvěděl? Například od iniciovaného muže, přítele, z webových stránek, sociálních sítí…",'area'],
