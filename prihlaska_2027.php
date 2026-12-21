@@ -10,4 +10,4 @@
 //  $_GET['test']= 2; $_GET['mail']= 0; // NEZASÍLAT + NEZAPISOVAT
 
 if (!isset($_GET['org'])) $_GET['org']= 1; 
-require_once("prihlaska_2025.5.php"); // odkazem z www.setkani.org
+require_once("prihlaska_2027.1.php"); // odkazem z www.setkani.org

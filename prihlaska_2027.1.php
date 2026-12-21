@@ -2302,7 +2302,7 @@ function page() {
       <footer>
         <div class="footer" style="display: flex;justify-content: space-between">
           <span>© $ORG->name</span>
-          <span>verze $MINOR.$CORR_JS </span>
+          <span>verze $VERZE.$MINOR/$CORR_JS </span>
         </div>
       </footer>
     </div>
